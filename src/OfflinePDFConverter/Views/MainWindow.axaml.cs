@@ -269,9 +269,11 @@ public partial class MainWindow : Window
             _conversionCts.Cancel();
             SetStatus("処理を中止してから終了します。保存済みのファイルは保持します。");
         };
+        Deactivated += (_, _) => EndPdfPreviewHold();
         Closed += (_, _) =>
         {
             _windowClosed = true;
+            EndPdfPreviewHold();
             _previewCts?.Cancel();
             _previewCts?.Dispose();
             _previewCts = null;
@@ -348,6 +350,8 @@ public partial class MainWindow : Window
         _pdfPagePreviewListScroll = Required<ScrollViewer>("PdfPagePreviewListScroll");
         _pdfPagePreviewThumbnailItems = Required<ItemsControl>("PdfPagePreviewThumbnailItems");
         _pdfPagePreviewListItems = Required<ItemsControl>("PdfPagePreviewListItems");
+        _pdfPreviewHoldOverlay = Required<Border>("PdfPreviewHoldOverlay");
+        _pdfPreviewHeldPage = Required<Image>("PdfPreviewHeldPage");
         _imageFilesList = Required<ListBox>("ImageFilesList");
         _pdfFormatCombo = Required<ComboBox>("PdfFormatCombo");
         _pdfDpiSliderSwitch = Required<Border>("PdfDpiSliderSwitch");
@@ -1037,6 +1041,7 @@ public partial class MainWindow : Window
 
     private void SetMode(ConversionMode mode)
     {
+        EndPdfPreviewHold();
         _mode = mode;
         if (mode != ConversionMode.Ocr) CancelOcrPreview();
         _pdfPanel.IsVisible = mode == ConversionMode.PdfToImage;
@@ -1509,7 +1514,11 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (operation == PdfToolOperation.SimpleEdit)
+        if (operation is PdfToolOperation.DeletePages or PdfToolOperation.ExtractPages)
+        {
+            BeginPdfPreviewHold(image, item, e);
+        }
+        else if (operation == PdfToolOperation.SimpleEdit)
         {
             try { await OpenSimpleEditWindowAsync(item); }
             catch (Exception ex) { if (!_windowClosed) await ShowMessageAsync("編集画面を開けませんでした", FriendlyErrorFormatter.ToUserMessage(ex)); }
@@ -2250,6 +2259,7 @@ public partial class MainWindow : Window
             return;
         }
 
+        EndPdfPreviewHold();
         _previewCts?.Cancel();
         _previewCts?.Dispose();
         _previewCts = new CancellationTokenSource();
@@ -2313,6 +2323,8 @@ public partial class MainWindow : Window
 
     private void UpdatePdfPreviewDisplay()
     {
+        if (_isPdfPreviewListView)
+            EndPdfPreviewHold();
         _pdfPagePreviewThumbnailScroll.IsVisible = !_isPdfPreviewListView;
         _pdfPagePreviewListScroll.IsVisible = _isPdfPreviewListView;
         _pdfPreviewIconButton.IsChecked = !_isPdfPreviewListView;

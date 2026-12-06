@@ -7,6 +7,7 @@ using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Media;
 using Avalonia.Interactivity;
+using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Media.Imaging;
 using Avalonia.VisualTree;
@@ -549,6 +550,60 @@ public partial class MainWindow
             await Until(() => _pdfPagePreviews.Count == 1);
             SetPdfPreviewDisplay(true); Check(_pdfPagePreviewListScroll.IsVisible, "List preview not visible.");
             SetPdfPreviewDisplay(false); Check(_pdfPagePreviewThumbnailScroll.IsVisible, "Icon preview not visible.");
+            foreach (var operationIndex in new[] { 2, 3 })
+            {
+                _pdfToolOperationCombo.SelectedIndex = operationIndex;
+                await Until(() => _pdfPagePreviews.Count == 1);
+                var page = _pdfPagePreviews[0];
+                var selectionThumbnail = _pdfPagePreviewThumbnailItems.GetVisualDescendants().OfType<Image>()
+                    .Single(image => image.Source == page.Thumbnail);
+                var card = (StackPanel)((Canvas)selectionThumbnail.Parent!).Parent!;
+                var checkBox = card.GetVisualDescendants().OfType<CheckBox>().Single();
+                var pageLabel = card.GetVisualDescendants().OfType<TextBlock>()
+                    .Single(label => label.IsVisible && label.Text == page.PageLabel);
+                await Until(() => selectionThumbnail.Bounds.Height > 0 && pageLabel.Bounds.Width > 0);
+                var checkPosition = checkBox.TranslatePoint(default, card)!.Value;
+                var labelPosition = pageLabel.TranslatePoint(new Point(pageLabel.Bounds.Width / 2, 0), card)!.Value;
+                var thumbnailPosition = selectionThumbnail.TranslatePoint(default, card)!.Value;
+                Check(checkPosition.X < labelPosition.X && Math.Abs(labelPosition.X - card.Bounds.Width / 2) < 1 &&
+                      checkPosition.Y < thumbnailPosition.Y && labelPosition.Y < thumbnailPosition.Y &&
+                      !card.GetVisualDescendants().OfType<TextBlock>().Any(label => label.IsVisible && label.Text == page.Title),
+                      "Selection card header or filename visibility is incorrect.");
+                var cardBorder = (Border)card.Parent!;
+                var viewport = _pdfPagePreviewThumbnailScroll.GetVisualDescendants().OfType<ScrollContentPresenter>().First();
+                var cardTop = cardBorder.TranslatePoint(default, viewport)!.Value.Y;
+                var cardBottom = cardBorder.TranslatePoint(new Point(0, cardBorder.Bounds.Height), viewport)!.Value.Y;
+                Check(cardTop >= 0 && cardBottom <= viewport.Bounds.Height,
+                    $"The page selection card is clipped: {cardTop:F0}–{cardBottom:F0} in {viewport.Bounds.Height:F0}.");
+                if (operationIndex == 2)
+                    SaveSnapshot(Path.ChangeExtension(report, "page-selection.png"), _pdfPagePreviewThumbnailScroll);
+                checkBox.IsChecked = true;
+                Check(page.IsPageSelected && _pdfPageSelectionTextBox.Text == "1", "The selection checkbox did not select the page.");
+                checkBox.IsChecked = false;
+
+                var imageCenter = new Point(selectionThumbnail.Bounds.Width / 2, selectionThumbnail.Bounds.Height / 2);
+                var point = selectionThumbnail.TranslatePoint(imageCenter, this)!.Value;
+                var pointer = new Pointer(818, PointerType.Mouse, true);
+                void Press() => selectionThumbnail.RaiseEvent(new PointerPressedEventArgs(selectionThumbnail, pointer, this, point, 1,
+                    new PointerPointProperties(RawInputModifiers.LeftMouseButton, PointerUpdateKind.LeftButtonPressed), KeyModifiers.None));
+                void Release() => selectionThumbnail.RaiseEvent(new PointerReleasedEventArgs(selectionThumbnail, pointer, this, point, 2,
+                    new PointerPointProperties(RawInputModifiers.None, PointerUpdateKind.LeftButtonReleased), KeyModifiers.None, MouseButton.Left));
+                Press();
+                Check(pointer.Captured == selectionThumbnail && !_pdfPreviewHoldOverlay.IsVisible, "Preview opened before the hold.");
+                Release();
+                await Task.Delay(PdfPreviewHoldDelay + TimeSpan.FromMilliseconds(100));
+                Check(!_pdfPreviewHoldOverlay.IsVisible && pointer.Captured == null, "A short click opened the preview.");
+                Press();
+                await Until(() => _pdfPreviewHoldOverlay.IsVisible && _pdfPreviewHeldPage.Bounds.Height > selectionThumbnail.Bounds.Height);
+                Check(_pdfPreviewHeldPage.Source == page.Thumbnail, "The enlarged image is not the selected page.");
+                if (operationIndex == 2)
+                    Release();
+                else
+                    pointer.Capture(null);
+                Check(!_pdfPreviewHoldOverlay.IsVisible && _pdfPreviewHeldPage.Source == null && !page.IsPageSelected &&
+                      string.IsNullOrEmpty(_pdfPageSelectionTextBox.Text), "The hold did not return to the original page selection.");
+            }
+            checks.Add("Delete and extract cards fit the viewport, with selection and hold preview with release or capture loss");
             // Repeated changes exercise preview cancellation, replacement and bitmap lifetimes.
             for (var i = 0; i < 20; i++) { _pdfToolOperationCombo.SelectedIndex = i % 4; await Task.Delay(10); }
             _pdfToolOperationCombo.SelectedIndex = 1;

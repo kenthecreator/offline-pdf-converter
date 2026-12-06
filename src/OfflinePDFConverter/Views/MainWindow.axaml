@@ -57,6 +57,22 @@
     <Style Selector="CheckBox">
       <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
     </Style>
+    <Style Selector="Border.pdf-page-card">
+      <Setter Property="MinHeight" Value="210" />
+      <Setter Property="Margin" Value="8" />
+      <Setter Property="Padding" Value="8" />
+    </Style>
+    <Style Selector="Border.pdf-page-card.page-selection">
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Margin" Value="8,4" />
+      <Setter Property="Padding" Value="8,5" />
+    </Style>
+    <Style Selector="Canvas.pdf-page-thumbnail">
+      <Setter Property="Height" Value="150" />
+    </Style>
+    <Style Selector="Border.page-selection Canvas.pdf-page-thumbnail">
+      <Setter Property="Height" Value="96" />
+    </Style>
     <Style Selector="Button">
       <Setter Property="HorizontalContentAlignment" Value="Center" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -1175,20 +1191,39 @@
                     <ItemsControl.ItemTemplate>
                       <DataTemplate>
                         <Border Width="150"
-                                MinHeight="210"
+                                Classes="pdf-page-card"
+                                Classes.page-selection="{Binding IsPageSelectionVisible}"
                                 Background="{DynamicResource GlassCardBrush}"
                                 BorderBrush="{DynamicResource CardBorderBrush}"
                                 BorderThickness="1"
-                                CornerRadius="12"
-                                Margin="8"
-                                Padding="8">
+                                CornerRadius="12">
                           <StackPanel Spacing="6">
-                            <Canvas Width="126" Height="150">
+                            <Grid ColumnDefinitions="26,*,26"
+                                  IsVisible="{Binding IsPageSelectionVisible}">
+                              <CheckBox Width="26"
+                                        MinWidth="0"
+                                        MinHeight="30"
+                                        Padding="0"
+                                        AutomationProperties.Name="{Binding SelectionLabel}"
+                                        AutomationProperties.HelpText="{Binding PageLabel}"
+                                        IsChecked="{Binding IsPageSelected}"
+                                        Checked="OnPdfPreviewPageSelectionChanged"
+                                        Unchecked="OnPdfPreviewPageSelectionChanged" />
+                              <TextBlock Grid.Column="1"
+                                         Text="{Binding PageLabel}"
+                                         FontWeight="SemiBold"
+                                         HorizontalAlignment="Center"
+                                         VerticalAlignment="Center" />
+                            </Grid>
+                            <Canvas Classes="pdf-page-thumbnail" Width="126">
                               <Image Source="{Binding Thumbnail}"
                                      Width="126"
-                                     Height="150"
+                                     Height="{Binding $parent[Canvas].Height}"
                                      Stretch="Uniform"
-                                     PointerPressed="OnPdfPreviewImagePointerPressed" />
+                                     PointerPressed="OnPdfPreviewImagePointerPressed"
+                                     PointerMoved="OnPdfPreviewImagePointerMoved"
+                                     PointerReleased="OnPdfPreviewImagePointerReleased"
+                                     PointerCaptureLost="OnPdfPreviewImagePointerCaptureLost" />
                               <Ellipse Width="12"
                                        Height="12"
                                        Fill="#6A6A6A"
@@ -1199,17 +1234,14 @@
                                        Canvas.Top="{Binding EditMarkerTop}" />
                             </Canvas>
                             <TextBlock Text="{Binding PageLabel}"
+                                       IsVisible="{Binding !IsPageSelectionVisible}"
                                        FontWeight="SemiBold"
                                        HorizontalAlignment="Center" />
                             <TextBlock Text="{Binding Title}"
+                                       IsVisible="{Binding !IsPageSelectionVisible}"
                                        FontSize="11"
                                        Foreground="{DynamicResource TextMutedBrush}"
                                        TextTrimming="CharacterEllipsis" />
-                            <CheckBox Content="{Binding SelectionLabel}"
-                                      IsVisible="{Binding IsPageSelectionVisible}"
-                                      IsChecked="{Binding IsPageSelected}"
-                                      Checked="OnPdfPreviewPageSelectionChanged"
-                                      Unchecked="OnPdfPreviewPageSelectionChanged" />
                           </StackPanel>
                         </Border>
                       </DataTemplate>
@@ -1642,5 +1674,12 @@
     </Grid>
   </Grid>
   </Viewbox>
+    <Border x:Name="PdfPreviewHoldOverlay"
+            IsVisible="False"
+            IsHitTestVisible="False"
+            Background="#CC000000"
+            Padding="32">
+      <Image x:Name="PdfPreviewHeldPage" Stretch="Uniform" />
+    </Border>
   </Grid>
 </Window>
