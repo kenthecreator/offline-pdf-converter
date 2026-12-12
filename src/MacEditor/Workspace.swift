@@ -19,7 +19,7 @@ extension Editor {
     func installWorkspace(_ root: NSView, icon: NSView, header: NSView) {
         let name = NSTextField(labelWithString: "PDF Workset")
         name.font = .boldSystemFont(ofSize: 18)
-        let version = NSTextField(labelWithString: "v6.0")
+        let version = NSTextField(labelWithString: "(v6.0)")
         version.font = .systemFont(ofSize: 12)
         version.textColor = .secondaryLabelColor
         modes.target = self

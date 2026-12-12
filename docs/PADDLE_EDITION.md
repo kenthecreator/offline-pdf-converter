@@ -1,10 +1,10 @@
-# PDF Workset v6.0 — 内蔵OCR
+# PDF Workset (v6.0) — 内蔵OCR
 
 v6.0のMac・Windows配布版は、PaddleOCRを内蔵した検索可能PDFの生成に対応します。
 
 ## 使い方
 
-アプリ名は「PDF Workset v6.0」です。「OCR処理」でPDFを追加し、「PDFの言語」、認識対象ページ、PDF保存先を選び、「開始」を押します。検索可能PDFへ出力し、PDF編集のTXT出力は廃止しました。
+アプリ名は「PDF Workset (v6.0)」です。「OCR処理」でPDFを追加し、「PDFの言語」、認識対象ページ、PDF保存先を選び、「開始」を押します。検索可能PDFへ出力し、PDF編集のTXT出力は廃止しました。
 
 - 日本語（横書き）: 日本語用PP-OCRv4認識モデル、横書きの読み順。
 - 日本語（縦書き）: 日本語用PP-OCRv4認識モデル、右の列から読む順序と縦方向の文字レイヤー。

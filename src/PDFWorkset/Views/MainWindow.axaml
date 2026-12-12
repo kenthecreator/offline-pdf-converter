@@ -465,7 +465,7 @@
         <TextBlock FontSize="28"
                    HorizontalAlignment="Left"
                    TextAlignment="Left"
-                   Foreground="{DynamicResource TextStrongBrush}"><Run Text="PDF Workset" FontWeight="Bold" /><Run Text=" v6.0" FontSize="15" FontWeight="Normal" /></TextBlock>
+                   Foreground="{DynamicResource TextStrongBrush}"><Run Text="PDF Workset" FontWeight="Bold" /><Run Text=" (v6.0)" FontSize="15" FontWeight="Normal" /></TextBlock>
       </Viewbox>
 
       <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">

@@ -1,11 +1,11 @@
-# PDF Workset v6.0 の配布
+# PDF Workset (v6.0) の配布
 
 公開先は [GitHub Releases](https://github.com/kenthecreator/pdf-workset/releases/latest) と [公式ダウンロードページ](https://kenthecreator.github.io/pdf-workset/) です。
 
 | 対応端末 | 公開ZIP | 同梱アプリ |
 | --- | --- | --- |
-| macOS Apple Silicon | PDF.Workset.v6.0-macOS-arm64.zip | PDF Workset v6.0.app |
-| Windows 10（1903以降）／11 x64 | PDF.Workset.v6.0-Windows-x64.zip | PDF Workset v6.0.exe |
+| macOS Apple Silicon | PDF.Workset.v6.0-macOS-arm64.zip | PDF Workset (v6.0).app |
+| Windows 10（1903以降）／11 x64 | PDF.Workset.v6.0-Windows-x64.zip | PDF Workset (v6.0).exe |
 
 両版に.NET、OCRエンジンと認識モデルを同梱します。Mac版はad-hoc署名、未公証です。Windows版は未署名の単体exeで、必要なVisual C++ DLLを内蔵します。初回は内蔵ファイルの展開に一時フォルダーへの書き込みが必要です。
 

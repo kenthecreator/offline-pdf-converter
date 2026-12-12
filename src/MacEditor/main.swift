@@ -3,7 +3,7 @@ import PDFKit
 import UniformTypeIdentifiers
 
 #if UNIFIED
-let title = "PDF Workset v6.0"
+let title = "PDF Workset (v6.0)"
 #else
 let title = "PDF Workset (v6.0 Preview)"
 #endif
@@ -785,7 +785,7 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableVi
 
     func verify(_ folder: URL) throws {
         func check(_ ok: Bool, _ label: String) throws {
-            if !ok { throw NSError(domain: "PDF Workset v6.0 Verification", code: 1, userInfo: [NSLocalizedDescriptionKey: label]) }
+            if !ok { throw NSError(domain: "PDF Workset (v6.0) Verification", code: 1, userInfo: [NSLocalizedDescriptionKey: label]) }
         }
         for style in [MarkStyle(text: "文字", family: "Hiragino Mincho ProN", bold: true, underline: true),
                       MarkStyle(background: .orange, shape: .rounded)] {
@@ -807,7 +807,7 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableVi
             let image = NSImage(size: CGSize(width: 430 + 65 * index, height: 650), flipped: false) { rect in
                 NSColor.white.setFill()
                 rect.fill()
-                ("PDF Workset v6.0 Preview — Page \(index + 1)" as NSString).draw(at: CGPoint(x: 40, y: 540), withAttributes: [
+                ("PDF Workset (v6.0) Preview — Page \(index + 1)" as NSString).draw(at: CGPoint(x: 40, y: 540), withAttributes: [
                     .font: NSFont.boldSystemFont(ofSize: 24), .foregroundColor: NSColor.black
                 ])
                 return true
@@ -851,7 +851,7 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableVi
             try check(page.annotations.count == 4, "Undo shape")
             redoEdit()
         }
-        document?.documentAttributes = [PDFDocumentAttribute.titleAttribute: "検証タイトル", PDFDocumentAttribute.authorAttribute: "PDF Workset v6.0"]
+        document?.documentAttributes = [PDFDocumentAttribute.titleAttribute: "検証タイトル", PDFDocumentAttribute.authorAttribute: "PDF Workset (v6.0)"]
         try storeDraft(in: folder)
         try storeDraft(in: folder)
         let drafts = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil).filter { $0.pathExtension == "pwdraft" }
@@ -862,7 +862,7 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableVi
         try write(extracted, true)
         let reopened = PDFDocument(url: output)
         try check(reopened?.documentAttributes?[PDFDocumentAttribute.titleAttribute] as? String == "検証タイトル", "Saved title")
-        try check(PDFDocument(url: extracted)?.documentAttributes?[PDFDocumentAttribute.authorAttribute] as? String == "PDF Workset v6.0", "Extracted author")
+        try check(PDFDocument(url: extracted)?.documentAttributes?[PDFDocumentAttribute.authorAttribute] as? String == "PDF Workset (v6.0)", "Extracted author")
         try check(reopened?.pageCount == 3 && reopened?.page(at: 2)?.rotation == 90, "Reopen edited file")
         try check(reopened?.page(at: 2)?.annotations.contains(where: { $0.contents == "確認済み" }) == true, "Saved Japanese text")
         try check(reopened?.page(at: 2)?.annotations.count == 5, "Saved shapes")

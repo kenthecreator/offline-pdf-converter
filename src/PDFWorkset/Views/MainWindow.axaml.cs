@@ -2717,7 +2717,7 @@ public partial class MainWindow : Window
         try
         {
             var desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
-            var path = Path.Combine(desktop, "PDF Workset v6.0 Simple Edit Test Error.txt");
+            var path = Path.Combine(desktop, "PDF Workset (v6.0) Simple Edit Test Error.txt");
             File.WriteAllText(path, ex.ToString());
         }
         catch

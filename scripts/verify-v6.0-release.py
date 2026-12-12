@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = "6.0.0"
-TITLE = "PDF Workset v6.0"
+TITLE = "PDF Workset (v6.0)"
 REPO = "https://github.com/kenthecreator/pdf-workset"
 TARGETS = ("Windows-x64", "macOS-arm64")
 
@@ -31,7 +31,7 @@ def verify_metadata():
         assert project.findtext(f".//{field}") == VERSION + ".0"
     assert project.findtext(".//Product") == TITLE
     identity = (ROOT / "src/PDFWorkset/Services/AppIdentity.cs").read_text(encoding="utf-8")
-    assert 'HeaderSuffix = " v6.0"' in identity
+    assert 'HeaderSuffix = " (v6.0)"' in identity
     assert 'ExpectedVersion = "6.0.0.0"' in identity
     assert f"TITLE = '{TITLE}'" in (ROOT / "scripts/build-paddle-edition.py").read_text()
     notes = ROOT / "docs" / f"RELEASE_DETAILS_v{VERSION}.md"

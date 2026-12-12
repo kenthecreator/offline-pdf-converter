@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 REPO = "kenthecreator/pdf-workset"
 TAG = "v6.0-workset"
-TITLE = "PDF Workset v6.0"
+TITLE = "PDF Workset (v6.0)"
 PAGES_FILES = ("app-icon-v6.0.png", "index.html")
 PLATFORMS = ("Windows-x64", "macOS-arm64")
 REPORTS = ("macos-features", "macos-gui", "windows2022-features", "windows2022-gui",
