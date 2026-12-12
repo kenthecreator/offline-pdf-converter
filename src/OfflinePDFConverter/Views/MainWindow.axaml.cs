@@ -1098,7 +1098,7 @@ public partial class MainWindow : Window
         _imagePanel.IsVisible = mode == ConversionMode.ImageToPdf;
         _pdfToolsPanel.IsVisible = mode == ConversionMode.PdfTools;
         _ocrPanel.IsVisible = mode == ConversionMode.Ocr;
-        Required<Grid>("ActionFooter").ColumnDefinitions[1].Width = new GridLength(mode == ConversionMode.Ocr ? 300 : 240);
+        Required<Grid>("ActionFooter").ColumnDefinitions[2].Width = new GridLength(mode == ConversionMode.Ocr ? 300 : 240);
         _directionSelectorHost.IsVisible = mode is ConversionMode.PdfToImage or ConversionMode.ImageToPdf;
         _startOcrButton.IsVisible = mode == ConversionMode.Ocr;
         _startPdfButton.IsVisible = mode == ConversionMode.PdfToImage;

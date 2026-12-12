@@ -566,6 +566,7 @@ public partial class MainWindow
             rail.SelectedIndex = 0;
             rail.Selection.Select(2);
             Check(rail.Selection.Count == 2, "Non-adjacent selection");
+            await Until(() => rail.GetVisualDescendants().OfType<Image>().Count(i => i.Source != null && i.Bounds.Height > 0) == 3);
             SaveSnapshot(Path.ChangeExtension(report, ".preview.png"), (Control)single.Content!);
             PressPreview("削除");
             Check(rail.ItemCount == 1, "Delete selection");
