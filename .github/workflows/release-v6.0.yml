@@ -33,6 +33,8 @@ jobs:
       PACKAGE_TITLE: PDF Workset (v6.0)
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: 6b334cb15887680b8f4d913e60ef8e327734d760
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
@@ -109,6 +111,8 @@ jobs:
     runs-on: windows-2025
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: 6b334cb15887680b8f4d913e60ef8e327734d760
       - uses: actions/download-artifact@v4
         with:
           name: v6.0-windows
@@ -138,11 +142,13 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: 6b334cb15887680b8f4d913e60ef8e327734d760
       - uses: actions/download-artifact@v4
         with:
           pattern: v6.0-*
           path: candidate
-      - name: Prepare the verified GitHub release draft
+      - name: Refresh the verified PDF Workset (v6.0) release once
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
@@ -161,10 +167,39 @@ jobs:
             test -f "$source"
             cp "$source" "release-assets/verification-$report.json"
           done
-          if gh release view v6.0-workset >/dev/null 2>&1 ||
-             gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v6.0-workset" >/dev/null 2>&1; then
-            echo 'v6.0-workset exists; refusing to replace it.' >&2
-            exit 1
-          fi
-          gh release create v6.0-workset release-assets/* --target "$GITHUB_SHA" --draft \
-            --title 'PDF Workset (v6.0)' --notes-file docs/RELEASE_DETAILS_v6.0.0.md
+          export GH_REPO="$GITHUB_REPOSITORY"
+          repo="repos/$GITHUB_REPOSITORY"
+          tag=v6.0-workset
+          old=4262d7356ba16e2d10f0a0079161f36845ab1770
+          new=6b334cb15887680b8f4d913e60ef8e327734d760
+          check_ref() { test "$(gh api "$repo/git/ref/tags/$tag" --jq .object.sha)" = "$1"; }
+          check_ref "$old"
+          rel="$repo/releases/479201804"
+          gh api "$rel" > before.json
+          jq -e '.tag_name=="v6.0-workset" and (.immutable|not) and (.assets|length)==10' before.json
+          mkdir staged
+          for f in release-assets/*; do
+            name=$(basename "$f")
+            jq -e --arg n "$name" '.assets[]|select(.name==$n)|.id' before.json
+            cp "$f" "staged/new-$name"
+          done
+          gh release upload "$tag" staged/*
+          gh api "$rel" > staged.json
+          for f in staged/*; do
+            jq -e --arg n "$(basename "$f")" --arg d "sha256:$(sha256sum "$f"|cut -d' ' -f1)" '.assets[]|select(.name==$n and .digest==$d)|.id' staged.json
+          done
+          check_ref "$old"
+          gh api -X PATCH "$repo/git/refs/tags/$tag" -f sha="$new" -F force=false
+          check_ref "$new"
+          rename_asset() { gh api --silent -X PATCH "$repo/releases/assets/$1" -f name="$2"; }
+          for f in release-assets/*; do
+            name=$(basename "$f")
+            prev=$(jq -r --arg n "$name" '.assets[]|select(.name==$n)|.id' before.json)
+            next=$(jq -r --arg n "new-$name" '.assets[]|select(.name==$n)|.id' staged.json)
+            rename_asset "$prev" "previous-$name"
+            rename_asset "$next" "$name" || { rename_asset "$prev" "$name"; exit 1; }
+          done
+          gh release edit "$tag" --title 'PDF Workset (v6.0)' --notes-file docs/RELEASE_DETAILS_v6.0.0.md --latest --target "$new"
+          for id in $(jq -r '.assets[].id' before.json); do
+            gh api -X DELETE "$repo/releases/assets/$id"
+          done
