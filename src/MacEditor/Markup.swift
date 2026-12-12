@@ -62,6 +62,7 @@ struct MarkStyle: Codable {
     var radians: CGFloat { angle ?? 0 }
     var localSize: CGSize {
         if text == nil { return CGSize(width: width, height: height) }
+        if text?.isEmpty == true { return CGSize(width: 160, height: ceil(size * 1.5) + 10) }
         let measured = label.size()
         return CGSize(width: ceil(measured.width)+10, height: ceil(measured.height)+10)
     }

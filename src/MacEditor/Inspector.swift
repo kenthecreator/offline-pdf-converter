@@ -167,11 +167,12 @@ final class MarkInspector: NSObject, NSTextFieldDelegate {
         let addText = action("＋  テキストボックスを追加", #selector(insertText))
         addText.primary = true
         add(addText, wide: true)
-        text.placeholderString = "テキストを入力"
-        text.bezelStyle = .roundedBezel
+        text.isBordered = false
+        text.focusRingType = .none
+        text.usesSingleLineMode = true
+        text.lineBreakMode = .byClipping
         text.delegate = self
-        text.font = .systemFont(ofSize: 13)
-        add(text, wide: true)
+
         for family in NSFontManager.shared.availableFontFamilies.sorted() {
             let label = NSFontManager.shared.localizedName(forFamily: family, face: nil)
             let item = NSMenuItem(title: label, action: nil, keyEquivalent: "")
@@ -295,6 +296,7 @@ final class MarkInspector: NSObject, NSTextFieldDelegate {
     }
     func showCount(_ count: Int) { status.stringValue = "\(count)個を選択中" }
     func select(_ mark: Markup?) {
+        if selected !== mark { endTyping() }
         editor.pdf.group.removeAll()
         selected = mark
         controls.forEach { $0.isEnabled = mark != nil }
@@ -347,6 +349,7 @@ final class MarkInspector: NSObject, NSTextFieldDelegate {
         textChanged()
     }
     func controlTextDidChange(_ obj: Notification) {
+        guard editor.pdf.live.typing === selected, (text.currentEditor() as? NSTextView)?.hasMarkedText() != true else { return }
         editingText = true
         textChanged()
         editingText = false
@@ -376,9 +379,56 @@ final class MarkInspector: NSObject, NSTextFieldDelegate {
     }
     @objc func insertText() {
         var s = style(true)
-        if s.text?.isEmpty == true || selected?.style.text == s.text { s.text = "テキスト" }
+        s.text = ""
         insert(s)
+        if let mark = selected { beginTyping(mark) }
+    }
+    func beginTyping(_ mark: Markup) {
+        guard let value = mark.style.text else { return }
+        endTyping()
+        select(mark)
+        let live = editor.pdf.live
+        live.typing = mark
+        live.clipsToBounds = true
+        live.addSubview(text)
+        text.stringValue = value
+        live.refresh()
         text.selectText(nil)
+    }
+    func positionText() {
+        let pdf = editor.pdf, live = pdf.live
+        guard let mark = live.typing, let page = mark.page else { return }
+        let pose = MarkPose(style: mark.style, bounds: mark.bounds)
+        func point(_ p: CGPoint) -> CGPoint { live.convert(pdf.convert(p, from: page), from: pdf) }
+        let origin = point(pose.point(-1,-1))
+        let edge = point(pose.point(1,-1)) - origin
+        let scale = pdf.scaleFactor
+        let s = mark.style
+        let font = (s.text?.isEmpty == false ? s.label.attribute(.font, at: 0, effectiveRange: nil) as? NSFont : nil)
+            ?? NSFontManager.shared.font(withFamily: s.family, traits: s.bold ? .boldFontMask : [], weight: 5, size: s.size)
+            ?? NSFont.systemFont(ofSize: s.size)
+        let scaled = NSFontManager.shared.convert(font, toSize: s.size * scale)
+        if text.font != scaled { text.font = scaled }
+        text.textColor = s.color
+        text.drawsBackground = true
+        text.backgroundColor = s.background ?? .white
+        text.frameRotation = 0
+        text.frame = CGRect(origin: origin + CGPoint(x: 2*scale, y: 2*scale).turned(edge.angle),
+                            size: CGSize(width: max(8,edge.length-4*scale), height: max(8,(pose.size.height-4)*scale)))
+        text.frameRotation = edge.angle * 180 / .pi
+    }
+    func controlTextDidEndEditing(_ obj: Notification) {
+        guard editor.pdf.live.typing != nil else { return }
+        if selected?.style.text != text.stringValue { textChanged() }
+        endTyping()
+    }
+    func endTyping() {
+        let live = editor.pdf.live
+        guard live.typing != nil else { return }
+        if text.currentEditor() != nil { editor.window.makeFirstResponder(nil) }
+        live.typing = nil
+        text.removeFromSuperview()
+        live.needsDisplay = true
     }
     @objc func insertShape() { insert(style(false)) }
     private func insert(_ s: MarkStyle, at point: CGPoint? = nil) {

@@ -20,6 +20,7 @@ final class PageView: PDFView {
     var marks = Set<ObjectIdentifier>()
     private var drag: (Markup, PDFPage, CGPoint, MarkPose, Grip)?
     func captureDown(_ event: NSEvent) -> Bool {
+        inspector?.endTyping()
         let location = convert(event.locationInWindow, from: nil)
         if !event.modifierFlags.contains(.command), let mark = inspector?.selected, let page = mark.page, let handle = inspector?.outline.grip(at: event) {
             drag = (mark,page,convert(location,to: page),MarkPose(style: mark.style,bounds: mark.bounds),handle)
@@ -36,6 +37,10 @@ final class PageView: PDFView {
                     }
                     if group.contains(where: { $0 === mark }) {
                         groupDrag = (page,point,group.map { ($0,$0.bounds) })
+                        return true
+                    }
+                    if event.clickCount == 2, mark.style.text != nil {
+                        inspector?.beginTyping(mark)
                         return true
                     }
                     drag = (mark,page,point,pose,.move)
@@ -929,9 +934,18 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableVi
         window.contentView?.layoutSubtreeIfNeeded()
         try check(!inspector.panel.isHidden && inspector.panel.bounds.width > 250, "Inspector opens")
         inspector.insertText()
-        inspector.text.stringValue = "テキストの変更"
-        inspector.textChanged()
+        try check(inspector.text.superview === pdf.live && inspector.text.stringValue.isEmpty, "Inline text field")
+        guard let fieldEditor = inspector.text.currentEditor() as? NSTextView else { throw CocoaError(.fileReadCorruptFile) }
+        fieldEditor.insertText("テキストの変更", replacementRange: fieldEditor.selectedRange())
+        inspector.endTyping()
         try check(inspector.selected?.contents == "テキストの変更", "Live text")
+        guard let typed = inspector.selected, let typedPage = typed.page else { throw CocoaError(.fileReadCorruptFile) }
+        let center = CGPoint(x: typed.bounds.midX, y: typed.bounds.midY)
+        let click = NSEvent.mouseEvent(with: .leftMouseDown, location: pdf.convert(pdf.convert(center, from: typedPage), to: nil),
+            modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+            context: nil, eventNumber: 2, clickCount: 2, pressure: 1)!
+        try check(pdf.captureDown(click) && pdf.live.typing === typed && inspector.text.stringValue == "テキストの変更", "Double click to edit")
+        inspector.endTyping()
         inspector.duplicate()
         inspector.remove()
         undoEdit()

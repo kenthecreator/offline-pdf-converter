@@ -6,7 +6,15 @@ import PDFKit
 final class LiveMarkup: NSView {
     weak var pdf: PageView?
     weak var clip: NSClipView?
-    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+    weak var typing: Markup?
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        let hit = super.hitTest(point)
+        return hit === self ? nil : hit
+    }
+    override func layout() {
+        super.layout()
+        pdf?.inspector?.positionText()
+    }
     func refresh() {
         let next = pdf?.documentView?.enclosingScrollView?.contentView
         if clip !== next {
@@ -17,9 +25,10 @@ final class LiveMarkup: NSView {
                 NotificationCenter.default.addObserver(self, selector: #selector(scrolled), name: NSView.boundsDidChangeNotification, object: next)
             }
         }
+        pdf?.inspector?.positionText()
         needsDisplay = true
     }
-    @objc private func scrolled() { needsDisplay = true }
+    @objc private func scrolled() { refresh() }
     override func draw(_ dirtyRect: NSRect) {
         guard let pdf, let page = pdf.currentPage, let context = NSGraphicsContext.current?.cgContext else { return }
         func project(_ p: CGPoint) -> CGPoint { convert(pdf.convert(p, from: page), from: pdf) }
@@ -39,7 +48,7 @@ final class LiveMarkup: NSView {
         context.concatenate(CGAffineTransform(a:x.x,b:x.y,c:y.x,d:y.y,tx:origin.x,ty:origin.y))
         context.clip(to: page.bounds(for: .cropBox))
         for case let item as Markup in page.annotations {
-            item.paint(in: context)
+            if item !== typing { item.paint(in: context) }
         }
         if pdf.group.count > 1 {
             let scale = max(0.01,pdf.scaleFactor)

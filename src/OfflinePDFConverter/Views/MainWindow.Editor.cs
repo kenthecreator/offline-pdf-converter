@@ -598,7 +598,7 @@ public partial class MainWindow
                 Y = Math.Round(Math.Clamp(pdfY, 0, pageItem.PageHeightPoints), 1),
                 Width = ParsePositiveDouble(widthBox.Text, "幅"),
                 Height = ParsePositiveDouble(heightBox.Text, "高さ"),
-                Text = textBox.Text?.Trim() ?? string.Empty,
+                Text = embedded == null ? textBox.Text?.Trim() ?? string.Empty : string.Empty,
                 FontFamily = SelectedFontFamily(),
                 FontSize = ParsePositiveDouble(fontSizeBox.Text, "文字サイズ"),
                 AddWhiteBox = !IsNoColor(backgroundColorBox.Text),
@@ -2592,7 +2592,6 @@ public partial class MainWindow
             embedded.Inspect(embedded.Expanded);
             doneButton.Click += (_, _) => embedded.Done();
             settingsPanel.Spacing = 8;
-            settingsPanel.Children.Insert(2, textBox);
             settingsPanel.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6,
                 Children = { Label("幅"), widthBox, Label("高さ"), heightBox } });
             widthBox.Width = heightBox.Width = 68;

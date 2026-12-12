@@ -577,6 +577,12 @@ public partial class MainWindow
             PressPreview("右回転");
             PressPreview("文字と図形");
             await Until(() => single.GetVisualDescendants().OfType<Button>().Any(b => b.Name == "AddShapeRectangleButton" && b.IsEffectivelyVisible));
+            var insertText = single.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "AddEditorTextButton");
+            insertText.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await Until(() => single.GetVisualDescendants().OfType<TextBox>().Any(t => t.Classes.Contains("pdf-inline-editor") && t.IsFocused));
+            var inlineEntry = single.GetVisualDescendants().OfType<TextBox>().Single(t => t.Classes.Contains("pdf-inline-editor"));
+            Check(string.IsNullOrEmpty(inlineEntry.Text), "New preview text should be blank");
+            inlineEntry.Text = "ページ内入力";
             var insertShape = single.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "AddShapeRectangleButton");
             await Until(() => insertShape.IsEffectivelyVisible);
             insertShape.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -586,6 +592,7 @@ public partial class MainWindow
             SaveSnapshot(Path.ChangeExtension(report, ".inspector.png"), (Control)single.Content!);
             actions.Single(b => Equals(b.Content, "通常版")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await directTask;
+            Check(_singleWork?.Text.Single().Text == "ページ内入力", "Inline text lost after navigation");
             Check(_singleWork?.Shapes.Count == 1, "Embedded edit lost after navigation");
             Check(_singleWork?.Angles.GetValueOrDefault(1) == 90 && _singleWork.Angles.GetValueOrDefault(3) == 90 && !_singleWork.Angles.ContainsKey(2), "Direct editor did not retain rotation");
             _singleWork = null;
