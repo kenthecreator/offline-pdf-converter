@@ -554,7 +554,7 @@ public partial class MainWindow
             await Until(() => desktop.Windows.Any(w => w.Title?.StartsWith(Path.GetFileName(sample)) == true));
             var single = desktop.Windows.Single(w => w.Title?.StartsWith(Path.GetFileName(sample)) == true);
             await Until(() => single.GetVisualDescendants().OfType<Image>().Any(i => i.Source != null));
-            var actions = single.GetVisualDescendants().OfType<Button>().Where(b => b.Content is string).ToList();
+            var actions = single.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("preview-action")).ToList();
             var rail = single.GetVisualDescendants().OfType<ListBox>().Single();
             void PressPreview(string label) => actions.Single(b => Equals(b.Content, label)).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Check(rail.SelectionMode.HasFlag(SelectionMode.Multiple), "Multiple selection disabled");
@@ -575,8 +575,18 @@ public partial class MainWindow
             rail.SelectedIndex = 0;
             rail.Selection.Select(2);
             PressPreview("右回転");
+            PressPreview("文字と図形");
+            await Until(() => single.GetVisualDescendants().OfType<Button>().Any(b => b.Name == "AddShapeRectangleButton" && b.IsEffectivelyVisible));
+            var insertShape = single.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "AddShapeRectangleButton");
+            await Until(() => insertShape.IsEffectivelyVisible);
+            insertShape.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            rail.SelectedIndex = 1;
+            rail.SelectedIndex = 0;
+            await Until(() => single.GetVisualDescendants().OfType<Border>().Any(b => b.Classes.Contains("page-shape-object")));
+            SaveSnapshot(Path.ChangeExtension(report, ".inspector.png"), (Control)single.Content!);
             actions.Single(b => Equals(b.Content, "通常版")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await directTask;
+            Check(_singleWork?.Shapes.Count == 1, "Embedded edit lost after navigation");
             Check(_singleWork?.Angles.GetValueOrDefault(1) == 90 && _singleWork.Angles.GetValueOrDefault(3) == 90 && !_singleWork.Angles.ContainsKey(2), "Direct editor did not retain rotation");
             _singleWork = null;
             checks.Add("Single PDF editor opens, rotates and returns to the normal screen");
@@ -590,6 +600,9 @@ public partial class MainWindow
             {
                 _pdfToolOperationCombo.SelectedIndex = operationIndex;
                 await Until(() => _pdfPagePreviews.Count == 1);
+                await Until(() => _pdfPagePreviews.Count == 1 &&
+                    _pdfPagePreviewThumbnailItems.GetVisualDescendants().OfType<Image>()
+                        .Any(image => image.Source == _pdfPagePreviews[0].Thumbnail));
                 var page = _pdfPagePreviews[0];
                 var selectionThumbnail = _pdfPagePreviewThumbnailItems.GetVisualDescendants().OfType<Image>()
                     .Single(image => image.Source == page.Thumbnail);
@@ -717,6 +730,33 @@ public partial class MainWindow
                     "Invalid shape thickness did not show an explanation.");
             }
             stroke.Text = "2"; addShape.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Border ObjectBox(string kind) => editor.GetVisualDescendants().OfType<Border>()
+                .Single(b => b.Classes.Contains("page-" + kind + "-object"));
+            var surface = (Canvas)ObjectBox("text").Parent!;
+            var mouse = new Pointer(819, PointerType.Mouse, true);
+            var origin = new Point(200, 200);
+            void SelectObject(string kind, KeyModifiers keys)
+            {
+                var box = ObjectBox(kind);
+                box.RaiseEvent(new PointerPressedEventArgs(box, mouse, editor, origin, 1,
+                    new PointerPointProperties(RawInputModifiers.LeftMouseButton, PointerUpdateKind.LeftButtonPressed), keys));
+            }
+            var modifier = OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control;
+            SelectObject("text", modifier);
+            Check(ObjectBox("text").BorderBrush == Brushes.DodgerBlue && ObjectBox("shape").BorderBrush == Brushes.DodgerBlue, "Mixed selection");
+            var oldText = Canvas.GetTop(ObjectBox("text"));
+            var oldShape = Canvas.GetTop(ObjectBox("shape"));
+            SelectObject("shape", KeyModifiers.None);
+            var dragEnd = new Point(200, 210);
+            surface.RaiseEvent(new PointerEventArgs(InputElement.PointerMovedEvent, surface, mouse, editor, dragEnd, 2,
+                new PointerPointProperties(RawInputModifiers.LeftMouseButton, PointerUpdateKind.Other), KeyModifiers.None));
+            surface.RaiseEvent(new PointerReleasedEventArgs(surface, mouse, editor, dragEnd, 3,
+                new PointerPointProperties(RawInputModifiers.None, PointerUpdateKind.LeftButtonReleased), KeyModifiers.None, MouseButton.Left));
+            var dy = Canvas.GetTop(ObjectBox("text")) - oldText;
+            Check(dy > 0 && Math.Abs(Canvas.GetTop(ObjectBox("shape")) - oldShape - dy) < .01, "Shared drag delta");
+            SelectObject("text", modifier);
+            Check(ObjectBox("text").BorderBrush != Brushes.DodgerBlue, "Toggle off");
+            checks.Add("Modifier selection and joint movement of text and shapes");
             done.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await editorTask;
             Check(_pdfTextEdits.Count == 1 && _pdfTextEdits[0].FontSize == 14 && _pdfTextEdits[0].Text == "日本語 ABC 12345"

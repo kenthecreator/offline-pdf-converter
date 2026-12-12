@@ -1784,7 +1784,7 @@ public partial class MainWindow : Window
                 edit.TextColorHex,
                 edit.TextAlignment,
                 edit.IsBold,
-                edit.IsUnderline))
+                edit.IsUnderline, edit.RotationDegrees))
             .ToList();
         var shapes = shapeDrafts
             .Select(shape => new PdfShapeEditItem(
@@ -2819,6 +2819,7 @@ internal sealed class PdfTextEditDraft
     public bool IsBold { get; set; }
 
     public bool IsUnderline { get; set; }
+    public double RotationDegrees { get; set; }
 
     public string DisplayText => string.IsNullOrWhiteSpace(Text) ? "(空のテキスト)" : Text;
 }

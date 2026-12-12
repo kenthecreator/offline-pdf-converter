@@ -9,38 +9,71 @@ let title = "Offline PDF Converter (v6.0 Preview)"
 #endif
 
 final class PageView: PDFView {
-    var place: ((PDFPage, CGPoint) -> Bool)?
-    var move: ((PDFAnnotation, PDFPage, CGRect) -> Void)?
+    let live = LiveMarkup()
+    var group: [Markup] = []
+    var groupDrag: (PDFPage,CGPoint,[(Markup,CGRect)])?
+    var finishGroup: ((PDFPage,[(Markup,CGRect)]) -> Void)?
+    var selectMark: ((Markup?) -> Void)?
+    var moved: (() -> Void)?
+    weak var inspector: MarkInspector?
+    var move: ((Markup, PDFPage, MarkPose) -> Void)?
     var marks = Set<ObjectIdentifier>()
-    private var drag: (PDFAnnotation, PDFPage, CGPoint, CGRect)?
+    private var drag: (Markup, PDFPage, CGPoint, MarkPose, Grip)?
     func captureDown(_ event: NSEvent) -> Bool {
         let location = convert(event.locationInWindow, from: nil)
+        if !event.modifierFlags.contains(.command), let mark = inspector?.selected, let page = mark.page, let handle = inspector?.outline.grip(at: event) {
+            drag = (mark,page,convert(location,to: page),MarkPose(style: mark.style,bounds: mark.bounds),handle)
+            return true
+        }
         if let page = page(for: location, nearest: false) {
             let point = convert(location, to: page)
-            if place?(page, point) == true { return true }
-            if let mark = page.annotations.reversed().first(where: {
-                marks.contains(ObjectIdentifier($0)) && $0.bounds.contains(point)
-            }) {
-                drag = (mark, page, point, mark.bounds)
-                return true
+            for case let mark as Markup in page.annotations.reversed() where marks.contains(ObjectIdentifier(mark)) {
+                let pose = MarkPose(style: mark.style, bounds: mark.bounds)
+                if pose.contains(point) {
+                    if event.modifierFlags.contains(.command) {
+                        toggleGroup(mark)
+                        return true
+                    }
+                    if group.contains(where: { $0 === mark }) {
+                        groupDrag = (page,point,group.map { ($0,$0.bounds) })
+                        return true
+                    }
+                    drag = (mark,page,point,pose,.move)
+                    return true
+                }
             }
         }
+        selectMark?(nil)
         return false
     }
     func captureDrag(_ event: NSEvent) -> Bool {
-        guard let (mark, page, start, bounds) = drag else { return false }
+        if let (page,start,initial) = groupDrag {
+            let point = convert(convert(event.locationInWindow, from: nil), to: page)
+            moveGroup(initial, by:point-start, within:page.bounds(for:.cropBox))
+            return true
+        }
+        guard let (mark, page, start, pose, grip) = drag else { return false }
         let point = convert(convert(event.locationInWindow, from: nil), to: page)
-        let crop = page.bounds(for: .cropBox)
-        let x = min(max(crop.minX, bounds.minX + point.x - start.x), crop.maxX - bounds.width)
-        let y = min(max(crop.minY, bounds.minY + point.y - start.y), crop.maxY - bounds.height)
-        mark.bounds = CGRect(x: x, y: y, width: bounds.width, height: bounds.height)
+        guard let next = pose.transformed(grip, from: start, to: point, crop: page.bounds(for: .cropBox),
+                                          snap: event.modifierFlags.contains(.shift)) else { return true }
+        mark.style = next.style
+        mark.bounds = next.bounds
+        annotationsChanged(on: page)
+        moved?()
         documentView?.needsDisplay = true
         return true
     }
-    func captureUp() -> Bool {
-        guard let (mark, page, _, bounds) = drag else { return false }
+    func captureUp(_ event: NSEvent) -> Bool {
+        if let (page,_,initial) = groupDrag {
+            groupDrag = nil
+            finishGroup?(page,initial)
+            return true
+        }
+        guard let (mark, page, _, pose, grip) = drag else { return false }
         drag = nil
-        move?(mark, page, bounds)
+        if grip == .remove {
+            if inspector?.outline.grip(at: event) == .remove { inspector?.remove() }
+        } else { move?(mark, page, pose) }
         return true
     }
 }
@@ -52,7 +85,7 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableVi
     let pdf = PageView()
     let table = NSTableView()
     let sidebar = NSStackView()
-    let modes = NSSegmentedControl(labels: ["PDF編集", "PDF変換", "OCR"], trackingMode: .selectOne, target: nil, action: nil)
+    let modes = PreviewSegments(labels: ["PDF編集", "PDF変換", "OCR"])
     let format = NSPopUpButton()
     let language = NSPopUpButton()
     var recognizing = false
@@ -63,7 +96,7 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableVi
     private var savedPages: [PDFPage] = []
     let filename = NSTextField(labelWithString: title)
     let counter = NSTextField(labelWithString: "")
-    let tools = NSSegmentedControl(labels: ["選択", "文字を追加", "図形を追加"], trackingMode: .selectOne, target: nil, action: nil)
+    lazy var inspector = MarkInspector(self)
     let placeholder = PreviewPill(title: "PDFを開く…", target: nil, action: nil)
     var buttons: [String: NSButton] = [:]
     var source: URL?
@@ -99,14 +132,10 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableVi
     }
     func button(_ key: String, _ name: String, _ action: Selector, icon: String? = nil) -> NSButton {
         let button = PreviewPill(title: name, target: self, action: action)
-        button.bezelStyle = .accessoryBar
+        button.grouped = ["left", "right", "prev", "next", "plus", "minus", "fit", "image", "recognize"].contains(key)
+        button.setContentCompressionResistancePriority(.required, for: .horizontal)
         button.isBordered = false
         button.primary = key == "save"
-        if button.primary {
-            button.contentTintColor = NSColor(name: nil) { appearance in
-                appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? .black : .white
-            }
-        }
         button.font = .systemFont(ofSize: 12, weight: .medium)
         button.toolTip = name
         if let icon {
@@ -129,10 +158,10 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableVi
         #if compiler(>=6.2)
         if #available(macOS 26.0, *) {
             let glass = NSGlassEffectView()
-            glass.cornerRadius = 20
+            glass.cornerRadius = 18
             glass.contentView = content
 
-            pin(content, glass, 6)
+            pin(content, glass, 4)
             return glass
         }
         #endif
@@ -141,12 +170,12 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableVi
         glass.blendingMode = .withinWindow
         glass.state = .active
         glass.wantsLayer = true
-        glass.layer?.cornerRadius = 20
+        glass.layer?.cornerRadius = 18
         glass.layer?.borderWidth = 0.75
-        glass.layer?.borderColor = NSColor.white.withAlphaComponent(0.32).cgColor
+        glass.layer?.borderColor = NSColor.white.withAlphaComponent(0.16).cgColor
         glass.layer?.masksToBounds = true
         glass.addSubview(content)
-        pin(content, glass, 6)
+        pin(content, glass, 4)
         return glass
     }
     func setup() {
@@ -189,7 +218,11 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableVi
         header.translatesAutoresizingMaskIntoConstraints = false
 
         let column = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("page"))
-        column.width = 107
+        table.style = .plain
+        table.intercellSpacing = NSSize(width: 0, height: 2)
+        table.columnAutoresizingStyle = .uniformColumnAutoresizingStyle
+        column.resizingMask = .autoresizingMask
+        column.width = 115
         table.addTableColumn(column)
         table.headerView = nil
         table.backgroundColor = .clear
@@ -215,10 +248,12 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableVi
         [NSTextField(labelWithString: "ページ"), scroll,
          row([button("up", "前へ移動", #selector(up), icon: "arrow.up"),
               button("down", "後ろへ移動", #selector(down), icon: "arrow.down"),
-              button("delete", "ページを削除", #selector(deletePage), icon: "trash")], spacing: 1)]
+              button("delete", "ページを削除", #selector(deletePage), icon: "trash")], spacing: 6)]
             .forEach(sidebar.addArrangedSubview)
         sidebar.widthAnchor.constraint(equalToConstant: 130).isActive = true
         let stage = NSView()
+        stage.wantsLayer = true
+        stage.layer?.masksToBounds = true
         let rail = NSVisualEffectView()
         rail.material = .sidebar
         rail.blendingMode = .withinWindow
@@ -230,7 +265,7 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableVi
         rail.layer?.borderColor = NSColor.white.withAlphaComponent(0.21).cgColor
         rail.addSubview(sidebar)
         pin(sidebar, rail)
-        let body = row([rail, stage], spacing: 6)
+        let body = row([rail, stage, inspector.panel], spacing: 6)
         body.alignment = .height
         root.addSubview(body)
         body.translatesAutoresizingMaskIntoConstraints = false
@@ -240,7 +275,7 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableVi
 
             header.heightAnchor.constraint(equalToConstant: 44),
             body.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 6),
-            body.trailingAnchor.constraint(equalTo: root.trailingAnchor),
+            body.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -6),
             body.topAnchor.constraint(equalTo: header.bottomAnchor),
             body.bottomAnchor.constraint(equalTo: root.bottomAnchor)
         ])
@@ -250,11 +285,26 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableVi
         pdf.autoScales = true
         pdf.pageBreakMargins = NSEdgeInsets(top: 55, left: 18, bottom: 55, right: 18)
         pdf.backgroundColor = previewCanvas
-        pdf.place = { [weak self] in self?.place($0, $1) ?? false }
+        pdf.inspector = inspector
+        pdf.finishGroup = { [weak self] page, before in
+            guard let self, before.contains(where: { $0.0.bounds != $0.1 }) else { return }
+            let after = before.map { ($0.0,$0.0.bounds) }
+            let row = self.index
+            func apply(_ editor: Editor?, _ values: [(Markup,CGRect)]) {
+                for (mark,rect) in values { mark.bounds = rect }
+                editor?.redraw(row,page)
+            }
+            self.edit({ [weak self] in apply(self,after) }, undo: { [weak self] in apply(self,before) })
+        }
+        pdf.moved = { [weak self] in self?.inspector.positionOutline() }
+        pdf.selectMark = { [weak self] in self?.inspector.select($0) }
         pdf.move = { [weak self] in self?.finishMove($0, $1, $2) }
         NotificationCenter.default.addObserver(self, selector: #selector(pageChanged), name: .PDFViewPageChanged, object: pdf)
         stage.addSubview(pdf)
         pin(pdf, stage)
+        pdf.live.pdf = pdf
+        stage.addSubview(pdf.live)
+        pin(pdf.live, stage)
         let fade = ToolbarFade()
         fade.material = .headerView
         fade.blendingMode = .withinWindow
@@ -265,13 +315,17 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableVi
             fade.widthAnchor.constraint(equalTo: stage.widthAnchor),
             fade.leadingAnchor.constraint(equalTo: stage.leadingAnchor),
             fade.heightAnchor.constraint(equalToConstant: 72)])
-        tools.selectedSegment = 0
-        tools.segmentStyle = .roundRect
-        let rotate = row([button("left", "左回転", #selector(left)), button("right", "右回転", #selector(right))])
+        let rotate = row([button("left", "左回転", #selector(left), icon: "rotate.left"),
+                          button("right", "右回転", #selector(right), icon: "rotate.right")])
         toolbar.orientation = .horizontal
         toolbar.alignment = .centerY
         toolbar.spacing = 8
-        toolbarGroups = [glass(row([tools])), glass(rotate), glass(row([button("export", "ページを書き出し…", #selector(extract))]))]
+        let inspect = button("inspect", "文字と図形", #selector(toggleInspector), icon: "square.and.pencil")
+        inspect.imagePosition = .imageLeading
+        toolbarGroups = [inspect, glass(rotate), button("export", "抽出…", #selector(extract))]
+        buttons["export"]?.toolTip = "選択ページを書き出す"
+        format.isBordered = false
+        language.isBordered = false
         format.addItems(withTitles: ["PNG", "JPEG"])
         language.addItems(withTitles: ["日本語・英語", "日本語", "英語"])
         toolbarGroups.append(glass(row([format, button("image", "このページを画像に保存…", #selector(exportImage))])))
@@ -304,7 +358,7 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableVi
                       hit === self.pdf || hit.isDescendant(of: self.pdf) else { return event }
                 return self.pdf.captureDown(event) ? nil : event
             case .leftMouseDragged: return self.pdf.captureDrag(event) ? nil : event
-            case .leftMouseUp: return self.pdf.captureUp() ? nil : event
+            case .leftMouseUp: return self.pdf.captureUp(event) ? nil : event
             default: return event
             }
         }
@@ -463,7 +517,7 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableVi
         future.removeAll()
         thumbnails.removeAllObjects()
         pdf.marks.removeAll()
-        tools.selectedSegment = 0
+        inspector.reset()
         revision = UUID()
         saved = revision
         pdf.document = input
@@ -523,7 +577,8 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableVi
         buttons["down"]?.isEnabled = canEdit && (rows.last ?? index) + 1 < total
         buttons["delete"]?.isEnabled = canEdit && total > max(1, rows.count)
         for key in ["left", "right"] { buttons[key]?.isEnabled = canEdit }
-        for segment in [1, 2] { tools.setEnabled(canEdit, forSegment: segment) }
+        buttons["inspect"]?.isEnabled = canEdit
+        inspector.sync()
     }
     func refresh(_ row: Int, reload: Bool = true) {
         syncing = true
@@ -547,20 +602,37 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableVi
         if let page = document?.page(at: row), pdf.currentPage !== page { pdf.go(to: page) }
         update()
     }
+    func tableView(_ tableView: NSTableView, rowViewForRow row: Int) -> NSTableRowView? {
+        PreviewPageRow()
+    }
     func numberOfRows(in tableView: NSTableView) -> Int { document?.pageCount ?? 0 }
     func tableView(_ tableView: NSTableView, viewFor column: NSTableColumn?, row: Int) -> NSView? {
         guard let page = document?.page(at: row) else { return nil }
-        let thumbnail = thumbnails.object(forKey: page) ?? page.thumbnail(of: CGSize(width: 150, height: 164), for: .cropBox)
+        let thumbnail = thumbnails.object(forKey: page) ?? Markup.rendering([page], { page.thumbnail(of: CGSize(width: 150, height: 164), for: .cropBox) })
         thumbnails.setObject(thumbnail, forKey: page)
         let image = NSImageView(image: thumbnail)
         image.imageScaling = .scaleProportionallyUpOrDown
-        image.widthAnchor.constraint(equalToConstant: 76).isActive = true
-        image.heightAnchor.constraint(equalToConstant: 82).isActive = true
-        let stack = NSStackView(views: [image, NSTextField(labelWithString: String(row + 1))])
+        image.imageAlignment = .alignCenter
+        let scale = min(76 / max(1, thumbnail.size.width), 74 / max(1, thumbnail.size.height))
+        image.widthAnchor.constraint(equalToConstant: floor(thumbnail.size.width * scale)).isActive = true
+        image.heightAnchor.constraint(equalToConstant: floor(thumbnail.size.height * scale)).isActive = true
+        let number = NSTextField(labelWithString: String(row + 1))
+        number.textColor = .labelColor
+        number.font = .monospacedDigitSystemFont(ofSize: 11, weight: .medium)
+        let stack = NSStackView(views: [image, number])
         stack.orientation = .vertical
         stack.alignment = .centerX
-        stack.spacing = 2
-        return stack
+        stack.spacing = 4
+        let cell = NSTableCellView()
+        cell.addSubview(stack)
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            stack.centerXAnchor.constraint(equalTo: cell.centerXAnchor),
+            stack.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
+            stack.topAnchor.constraint(greaterThanOrEqualTo: cell.topAnchor, constant: 7),
+            stack.leadingAnchor.constraint(greaterThanOrEqualTo: cell.leadingAnchor, constant: 7)
+        ])
+        return cell
     }
     func tableView(_ tableView: NSTableView, pasteboardWriterForRow row: Int) -> NSPasteboardWriting? {
         guard canEdit else { return nil }
@@ -608,7 +680,10 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableVi
         update()
     }
     func redraw(_ row: Int, _ changed: PDFPage? = nil) {
-        if let changed { thumbnails.removeObject(forKey: changed) }
+        if let changed {
+            thumbnails.removeObject(forKey: changed)
+            pdf.annotationsChanged(on: changed)
+        }
         pdf.layoutDocumentView()
         pdf.documentView?.needsDisplay = true
         refresh(row)
@@ -678,12 +753,13 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableVi
         edit({ [weak self] in apply(self, delta) }, undo: { [weak self] in apply(self, 0) })
     }
 
-    func place(_ page: PDFPage, _ point: CGPoint, supplied: MarkStyle? = nil) -> Bool {
-        guard canEdit, tools.selectedSegment > 0 else { return false }
-        let initial = MarkStyle(text: tools.selectedSegment == 1 ? "" : nil)
-        guard let style = supplied ?? options(initial) else { return true }
+    @objc func toggleInspector() { inspector.setOpen(inspector.panel.isHidden) }
+
+    func place(_ page: PDFPage, _ point: CGPoint, supplied style: MarkStyle) {
+        guard canEdit else { return }
         let bounds = style.frame(at: point, in: page.bounds(for: .cropBox))
         let mark = Markup(bounds: bounds, forType: .stamp, withProperties: nil)
+        mark.live = true
         mark.style = style
         mark.contents = style.text
         mark.shouldPrint = true
@@ -697,45 +773,21 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableVi
             self?.pdf.marks.remove(ObjectIdentifier(mark))
             self?.redraw(row, page)
         })
-        tools.selectedSegment = 0
-        return true
+        inspector.select(mark)
     }
-    func finishMove(_ mark: PDFAnnotation, _ page: PDFPage, _ old: CGRect) {
+    func finishMove(_ mark: Markup, _ page: PDFPage, _ old: MarkPose) {
         let row = index
-        let new = mark.bounds
-        if new != old {
-            edit({ [weak self] in mark.bounds = new; self?.redraw(row, page) },
-                 undo: { [weak self] in mark.bounds = old; self?.redraw(row, page) })
-            return
-        }
-        let alert = NSAlert()
-        alert.messageText = "追加した要素"
-        alert.addButton(withTitle: "閉じる")
-        alert.addButton(withTitle: "削除")
-        alert.addButton(withTitle: mark.contents == nil ? "図形を編集" : "文字を編集")
-        let response = alert.runModal()
-        if response == .alertSecondButtonReturn {
-            edit({ [weak self] in
-                page.removeAnnotation(mark)
-                self?.pdf.marks.remove(ObjectIdentifier(mark))
-                self?.redraw(row, page)
-            }, undo: { [weak self] in
-                page.addAnnotation(mark)
-                self?.pdf.marks.insert(ObjectIdentifier(mark))
-                self?.redraw(row, page)
-            })
-        } else if response == .alertThirdButtonReturn {
-            guard let item = mark as? Markup, let style = options(item.style) else { return }
-            let previous = item.style
-            let frame = style.frame(at: CGPoint(x: old.minX, y: old.maxY), in: page.bounds(for: .cropBox))
-            func apply(_ value: MarkStyle, _ bounds: CGRect) {
-                item.style = value
-                item.contents = value.text
-                item.bounds = bounds
+        let new = MarkPose(style: mark.style, bounds: mark.bounds)
+        if new.bounds != old.bounds || new.style.radians != old.style.radians || new.size != old.size || new.style.cornerRadius != old.style.cornerRadius {
+            func apply(_ editor: Editor?, _ pose: MarkPose) {
+                mark.style = pose.style
+                mark.bounds = pose.bounds
+                editor?.redraw(row, page)
+                if editor?.inspector.selected === mark { editor?.inspector.show(pose.style) }
             }
-            edit({ [weak self] in apply(style, frame); self?.redraw(row, page) },
-                 undo: { [weak self] in apply(previous, old); self?.redraw(row, page) })
+            edit({ [weak self] in apply(self, new) }, undo: { [weak self] in apply(self, old) })
         }
+        inspector.select(mark)
     }
 
     @objc func editMetadata() {
@@ -839,25 +891,13 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableVi
             guard output.pageCount > 0 else { throw failure("ページを選択してください。") }
             output.documentAttributes = document.documentAttributes
         } else { output = document }
-        guard let data = output.dataRepresentation() else { throw failure("PDFを書き出せません。") }
+        guard let data = Markup.rendering(currentPages, { output.dataRepresentation() }) else { throw failure("PDFを書き出せません。") }
         try data.write(to: url, options: .atomic)
     }
 
     func verify(_ folder: URL) throws {
         func check(_ ok: Bool, _ label: String) throws {
             if !ok { throw NSError(domain: "OPC Verification", code: 1, userInfo: [NSLocalizedDescriptionKey: label]) }
-        }
-        for style in [MarkStyle(text: "文字", family: "Hiragino Mincho ProN", bold: true, underline: true),
-                      MarkStyle(background: .orange, shape: .rounded)] {
-            let timer = Timer(timeInterval: 0.15, repeats: false) { _ in
-                NSApp.stopModal(withCode: .alertFirstButtonReturn)
-            }
-            RunLoop.main.add(timer, forMode: .modalPanel)
-            let result = options(style)
-            timer.invalidate()
-            try check(result?.shape == style.shape && result?.family == style.family &&
-                      result?.text == style.text && result?.bold == style.bold &&
-                      result?.underline == style.underline, "Settings dialog")
         }
         let input = folder.appendingPathComponent("input.pdf")
         let output = folder.appendingPathComponent("edited.pdf")
@@ -885,6 +925,88 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableVi
             try check(buttons[key]?.window === window && buttons[key]?.isHiddenOrHasHiddenAncestor == false, "Mode " + key)
         }
         try check(renderedPage() != nil, "Page rendering")
+        toggleInspector()
+        window.contentView?.layoutSubtreeIfNeeded()
+        try check(!inspector.panel.isHidden && inspector.panel.bounds.width > 250, "Inspector opens")
+        inspector.insertText()
+        inspector.text.stringValue = "テキストの変更"
+        inspector.textChanged()
+        try check(inspector.selected?.contents == "テキストの変更", "Live text")
+        inspector.duplicate()
+        inspector.remove()
+        undoEdit()
+        try check(pdf.marks.count == 2, "Restore duplicate")
+        inspector.insertShape()
+        inspector.shape.selectedSegment = 2
+        inspector.shapeChanged()
+        try check(inspector.selected?.style.shape == .ellipse, "Live shape")
+        guard let item = inspector.selected, let page = item.page else { throw CocoaError(.fileReadCorruptFile) }
+        window.contentView?.layoutSubtreeIfNeeded()
+        func dragHandle(_ start: CGPoint, _ end: CGPoint) throws {
+            func event(_ point: CGPoint, _ type: NSEvent.EventType) -> NSEvent {
+                let location = pdf.convert(pdf.convert(point, from: page), to: nil)
+                return NSEvent.mouseEvent(with: type, location: location, modifierFlags: [],
+                    timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                    context: nil, eventNumber: 1, clickCount: 1, pressure: 1)!
+            }
+            try check(pdf.captureDown(event(start, .leftMouseDown)), "Grab handle")
+            try check(pdf.captureDrag(event(end, .leftMouseDragged)), "Drag handle")
+            try check(pdf.captureUp(event(end, .leftMouseUp)), "Release handle")
+        }
+        inspector.shape.selectedSegment = 0
+        inspector.shapeChanged()
+        func pose() -> MarkPose { MarkPose(style: item.style, bounds: item.bounds) }
+        RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.25))
+        inspector.positionOutline()
+        let original = pose()
+        try dragHandle(original.center, original.center + CGPoint(x: 35,y: 25))
+        try check((pose().center-original.center).length > 40, "Move object \(original.bounds) \(pose().bounds) \(pdf.scaleFactor)")
+        let resize = pose().transformed(.resize(1,1), from: .zero, to: CGPoint(x: 30,y: 5), crop: page.bounds(for: .cropBox), snap: true)
+        try check(abs((resize?.size.height ?? 0) - original.size.height * 1.3) < 0.1, "Shift resize keeps ratio")
+        let corner = pose().point(1,1)
+        try dragHandle(corner, corner + CGPoint(x: 40,y: 30))
+        try check(abs(item.style.width-140) < 1 && abs(item.style.height-82) < 1, "Resize corner")
+        inspector.shape.selectedSegment = 1
+        inspector.shapeChanged()
+        let radiusGrip = pose().point(-1,1) + CGPoint(x: item.style.radius+10/pdf.scaleFactor, y: -12/pdf.scaleFactor)
+        try dragHandle(radiusGrip, radiusGrip + CGPoint(x: 10,y: 0))
+        try check(abs(item.style.radius-22) < 0.1, "Adjust corner radius")
+        let top = pose().point(0,1) + CGPoint(x: 0,y: 26/pdf.scaleFactor)
+        try dragHandle(top,pose().center + (top-pose().center).turned(.pi/4))
+        try check(abs(item.style.radians - .pi/4) < 0.01, "Rotate object")
+        undoEdit()
+        try check(item.style.radians == 0, "Undo rotation")
+        redoEdit()
+        try check(abs(item.style.radians - .pi/4) < 0.01, "Redo rotation")
+        try check(abs(item.style.radius-22) < 0.1, "Preserve corner radius")
+        place(page, CGPoint(x: 28,y: 520), supplied: MarkStyle(text: "Group"))
+        guard let label = inspector.selected else { throw CocoaError(.fileReadCorruptFile) }
+        func commandClick(_ point: CGPoint) {
+            let location = pdf.convert(pdf.convert(point, from: page), to: nil)
+            let event = NSEvent.mouseEvent(with: .leftMouseDown, location: location, modifierFlags: .command,
+                    timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                    context: nil, eventNumber: 1, clickCount: 1, pressure: 1)!
+            _ = pdf.captureDown(event)
+        }
+        commandClick(pose().center)
+        try check(pdf.group.count == 2, "Select text and shape")
+        let previousLabel = label.bounds, previousItem = item.bounds
+        try dragHandle(pose().center, pose().center + CGPoint(x: 14,y: -17))
+        try check(abs(label.bounds.minX-previousLabel.minX-14) < 0.1 && abs(item.bounds.minY-previousItem.minY+17) < 0.1, "Move mixed group")
+        undoEdit()
+        try check(label.bounds == previousLabel && item.bounds == previousItem, "Undo group")
+        redoEdit()
+        commandClick(pose().center)
+        try check(pdf.group.isEmpty && inspector.selected === label, "Toggle member")
+        try write(folder.appendingPathComponent("rotated.pdf"), false)
+        let work = folder.appendingPathComponent("rotated")
+        try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
+        try storeDraft(in: work)
+        let restored = try FileManager.default.contentsOfDirectory(at: work, includingPropertiesForKeys: nil)
+        try restoreDraft(restored[0])
+        try check(pdf.currentPage?.annotations.contains { abs((($0 as? Markup)?.style.radians ?? 0) - .pi/4) < 0.01 } == true, "Restored angle")
+        inspector.close()
+        install(PDFDocument(url: input)!, from: input)
         table.selectRowIndexes([0, 2], byExtendingSelection: false)
         try write(extracted, true)
         try check(PDFDocument(url: extracted)?.pageCount == 2, "Multiple extraction")
@@ -916,11 +1038,9 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableVi
         try check(document?.pageCount == 3, "Undo delete")
         refresh(2)
         if let page = pdf.currentPage {
-            tools.selectedSegment = 1
-            _ = place(page, CGPoint(x: 45, y: 360), supplied: MarkStyle(text: "確認済み", family: "Hiragino Mincho ProN", size: 24, bold: true, underline: true, background: .yellow))
+            place(page, CGPoint(x: 45, y: 360), supplied: MarkStyle(text: "確認済み", family: "Hiragino Mincho ProN", size: 24, bold: true, underline: true, background: .yellow))
             for (i, shape) in Shape.allCases.enumerated() {
-                tools.selectedSegment = 2
-                _ = place(page, CGPoint(x: 50 + (i % 2) * 140, y: 260 - (i / 2) * 90), supplied: MarkStyle(background: .orange, shape: shape))
+                place(page, CGPoint(x: 50 + (i % 2) * 140, y: 260 - (i / 2) * 90), supplied: MarkStyle(background: .orange, shape: shape))
             }
             undoEdit()
             try check(page.annotations.count == 4, "Undo shape")
@@ -961,6 +1081,9 @@ public func showEditor(_ path: UnsafePointer<CChar>?, _ home: @escaping @convent
         let url = URL(fileURLWithPath: String(cString: path))
         if editor.source?.standardizedFileURL != url.standardizedFileURL { editor.load(url) }
         else { editor.modes.selectedSegment = 0; editor.changeMode() }
+        #if INSPECTOR_REVIEW
+        editor.inspector.setOpen(true)
+        #endif
     }
 }
 
