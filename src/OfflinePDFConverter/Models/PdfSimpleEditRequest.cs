@@ -23,7 +23,7 @@ public sealed record PdfTextEditItem(
     string TextColorHex,
     string TextAlignment,
     bool IsBold,
-    bool IsUnderline);
+    bool IsUnderline, double RotationDegrees = 0);
 
 public sealed record PdfShapeEditItem(
     int PageNumber,

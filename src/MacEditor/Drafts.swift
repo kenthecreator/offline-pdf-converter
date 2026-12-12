@@ -34,7 +34,7 @@ extension Editor {
                 styles[key] = mark.style
             }
         }
-        guard let data = document.dataRepresentation() else { throw CocoaError(.fileWriteUnknown) }
+        guard let data = Markup.rendering((0..<document.pageCount).compactMap { document.page(at: $0) }, { document.dataRepresentation() }) else { throw CocoaError(.fileWriteUnknown) }
         let draft = Draft(source: source, name: suggestedName, page: index, pdf: data, marks: styles)
         let encoder = PropertyListEncoder()
         encoder.outputFormat = .binary
@@ -59,6 +59,7 @@ extension Editor {
             for stamp in page.annotations {
                 guard let key = stamp.userName, let style = styles.removeValue(forKey: key) else { continue }
                 let mark = Markup(bounds: stamp.bounds, forType: .stamp, withProperties: nil)
+                mark.live = true
                 mark.style = style
                 mark.contents = style.text
                 mark.shouldPrint = true
