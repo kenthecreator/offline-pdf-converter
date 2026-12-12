@@ -18,6 +18,29 @@ public partial class MainWindow
     private SingleWork? _singleWork;
     private bool _showingSingle;
 
+    private IBrush PreviewBrush(string key) => (IBrush)Resources[key]!;
+
+    private Button PreviewAction(string name, bool primary = false)
+    {
+        var button = new Button {
+            Content = name, Margin = new Thickness(3), Padding = new Thickness(10, 4),
+            CornerRadius = new CornerRadius(999), FontSize = 13,
+            Background = PreviewBrush(primary ? "GlassAccentBrush" : "GlassButtonBrush"),
+            BorderBrush = PreviewBrush(primary ? "AccentBorderBrush" : "ButtonBorderBrush"),
+            BorderThickness = new Thickness(1),
+            Foreground = PreviewBrush(primary ? "AccentTextBrush" : "TextPrimaryBrush")
+        };
+        if (primary) button.Classes.Add("start-glass");
+        return button;
+    }
+
+    private Border PreviewCard(Control child) => new Border {
+        Classes = { "glass-surface" }, Background = PreviewBrush("GlassPanelBrush"),
+        BorderBrush = PreviewBrush("PanelBorderBrush"), BorderThickness = new Thickness(1),
+        CornerRadius = new CornerRadius(18), Padding = new Thickness(4),
+        ClipToBounds = true, Child = child
+    };
+
     private async Task OpenDesktopEditorAsync(string? path)
     {
         if (_showingSingle || _conversionCts != null) return;
@@ -31,8 +54,10 @@ public partial class MainWindow
             {
                 var picker = new Window { Title = "単一PDF編集", Width = 380, SizeToContent = SizeToContent.Height,
                     WindowStartupLocation = WindowStartupLocation.CenterOwner };
-                var open = new Button { Content = "PDFを開く…" };
-                var resume = new Button { Content = "作業を開く", IsEnabled = File.Exists(draft) };
+                picker.Background = PreviewBrush("AppBackgroundBrush");
+                var open = PreviewAction("PDFを開く…", true);
+                var resume = PreviewAction("作業を開く");
+                resume.IsEnabled = File.Exists(draft);
                 open.Click += (_, _) => picker.Close(1);
                 resume.Click += (_, _) => picker.Close(2);
                 picker.Content = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(24),
@@ -68,33 +93,39 @@ public partial class MainWindow
             var order = new ObservableCollection<PdfPagePreviewItem>(state.Order.Select(i => pages[i - 1]));
             var window = new Window { Title = $"{Path.GetFileName(path)} — {AppIdentity.WindowTitle}",
                 Width = 1020, Height = 760, MinWidth = 780, MinHeight = 490, WindowStartupLocation = WindowStartupLocation.CenterOwner };
+            window.Background = PreviewBrush("AppBackgroundBrush");
             var image = new Image { Stretch = Stretch.Uniform, Margin = new Thickness(16) };
-            var notice = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(10) };
-            var list = new ListBox { ItemsSource = order, Width = 155,
+            var notice = new TextBlock { Foreground = PreviewBrush("TextMutedBrush"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(10) };
+            var list = new ListBox { ItemsSource = order, Width = 155, SelectionMode = SelectionMode.Multiple,
+                Background = Brushes.Transparent, BorderThickness = new Thickness(0),
                 ItemTemplate = new FuncDataTemplate<PdfPagePreviewItem>((item, _) =>
                     new StackPanel { Children = {
                         new Image { Source = item.Thumbnail, Height = 108, Width = 112, Stretch = Stretch.Uniform },
                         new TextBlock { Text = $"元の {item.PageNumber} ページ", HorizontalAlignment = HorizontalAlignment.Center }
                     } }) };
-            var bar = new WrapPanel { Margin = new Thickness(8) };
-            var root = new DockPanel();
-            DockPanel.SetDock(bar, Dock.Top);
+            var bar = new WrapPanel();
+            var tools = PreviewCard(bar);
+            tools.Margin = new Thickness(0, 0, 0, 6);
+            var rail = PreviewCard(list);
+            var root = new DockPanel { Margin = new Thickness(8, 8, 8, 0) };
+            DockPanel.SetDock(tools, Dock.Top);
             DockPanel.SetDock(notice, Dock.Bottom);
-            DockPanel.SetDock(list, Dock.Left);
-            root.Children.Add(bar);
+            DockPanel.SetDock(rail, Dock.Left);
+            root.Children.Add(tools);
             root.Children.Add(notice);
-            root.Children.Add(list);
+            root.Children.Add(rail);
             root.Children.Add(image);
             window.Content = root;
             var undo = new Stack<string>();
             var redo = new Stack<string>();
             SingleWork Snapshot() => state with { Index = list.SelectedIndex, Order = order.Select(p => p.PageNumber).ToArray() };
+            int[] Selected() => list.Selection.SelectedIndexes.OrderBy(i => i).ToArray();
             void Refresh()
             {
                 if (list.SelectedItem is not PdfPagePreviewItem item) return;
                 image.Source = item.Thumbnail;
                 image.RenderTransform = new RotateTransform(state.Angles.GetValueOrDefault(item.PageNumber));
-                notice.Text = $"{list.SelectedIndex + 1} / {order.Count} ページ  ·  文字 {state.Text.Count}件  図形 {state.Shapes.Count}件";
+                notice.Text = $"{list.SelectedIndex + 1} / {order.Count} ページ  ·  {list.Selection.Count}ページ選択中  ·  文字 {state.Text.Count}件  図形 {state.Shapes.Count}件";
             }
             void Restore(Stack<string> from, Stack<string> to)
             {
@@ -115,7 +146,7 @@ public partial class MainWindow
             window.Closing += (_, e) => e.Cancel = busy;
             void Add(string name, Func<Task> action)
             {
-                var button = new Button { Content = name, Margin = new Thickness(3) };
+                var button = PreviewAction(name, name == "別名で保存");
                 button.Click += async (_, _) =>
                 {
                     if (busy) return;
@@ -128,25 +159,34 @@ public partial class MainWindow
             void Simple(string name, Action action) => Add(name, () => { action(); return Task.CompletedTask; });
             void Move(int delta)
             {
-                int i = list.SelectedIndex;
-                if (i < 0 || i + delta < 0 || i + delta >= order.Count) return;
+                var rows = Selected();
+                if (rows.Length == 0 || rows[0] + delta < 0 || rows[^1] + delta >= order.Count) return;
                 Checkpoint();
-                order.Move(i, i + delta);
-                list.SelectedIndex = i + delta;
+                foreach (var i in delta < 0 ? rows : rows.Reverse())
+                    order.Move(i, i + delta);
+                list.Selection.Clear();
+                foreach (var i in rows) list.Selection.Select(i + delta);
                 notice.Text = "ページ順を変更しました（未保存）";
             }
             Simple("通常版", () => { _singleWork = Snapshot(); window.Close(); });
             Simple("↑", () => Move(-1));
             Simple("↓", () => Move(1));
             Simple("削除", () => {
-                var i = list.SelectedIndex;
-                if (order.Count <= 1 || i < 0) return;
-                Checkpoint(); order.RemoveAt(i); list.SelectedIndex = Math.Min(i, order.Count - 1);
+                var rows = Selected();
+                if (rows.Length == 0 || rows.Length == order.Count) return;
+                Checkpoint();
+                foreach (var i in rows.Reverse()) order.RemoveAt(i);
+                list.SelectedIndex = Math.Min(rows[0], order.Count - 1);
             });
             Simple("右回転", () => {
-                if (list.SelectedItem is not PdfPagePreviewItem item) return;
+                var rows = Selected();
+                if (rows.Length == 0) return;
                 Checkpoint();
-                state.Angles[item.PageNumber] = (state.Angles.GetValueOrDefault(item.PageNumber) + 90) % 360;
+                foreach (var i in rows)
+                {
+                    var number = order[i].PageNumber;
+                    state.Angles[number] = (state.Angles.GetValueOrDefault(number) + 90) % 360;
+                }
                 Refresh();
             });
             Simple("戻す", () => Restore(undo, redo));
@@ -173,6 +213,8 @@ public partial class MainWindow
             });
             async Task Export(bool single)
             {
+                var rows = Selected();
+                if (single && rows.Length == 0) return;
                 var file = await window.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions {
                     Title = "別名で保存", DefaultExtension = "pdf", FileTypeChoices = new[] { FilePickerFileTypes.Pdf },
                     SuggestedFileName = Path.GetFileNameWithoutExtension(path) + (single ? "-page.pdf" : "-edited.pdf") });
@@ -181,7 +223,7 @@ public partial class MainWindow
                 busy = true;
                 bar.IsEnabled = list.IsEnabled = false;
                 var request = MakeEditRequest(new[] { path }, destination, passwords, state.Text, state.Shapes)
-                    with { PageOrder = single ? new[] { order[list.SelectedIndex].PageNumber } : Snapshot().Order, Rotations = state.Angles };
+                    with { PageOrder = single ? rows.Select(i => order[i].PageNumber).ToArray() : Snapshot().Order, Rotations = state.Angles };
                 OutputProperties.Current.Value = state.Properties;
                 var result = await _pdfDocumentService.SimpleEditAsync(request, new Progress<ConversionProgress>(), default);
                 notice.Text = "保存しました  " + result.OutputPaths.Single();

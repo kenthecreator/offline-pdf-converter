@@ -63,7 +63,7 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableVi
     let filename = NSTextField(labelWithString: title)
     let counter = NSTextField(labelWithString: "")
     let tools = NSSegmentedControl(labels: ["選択", "文字を追加", "図形を追加"], trackingMode: .selectOne, target: nil, action: nil)
-    let placeholder = NSButton(title: "PDFを開く…", target: nil, action: nil)
+    let placeholder = PreviewPill(title: "PDFを開く…", target: nil, action: nil)
     var buttons: [String: NSButton] = [:]
     var source: URL?
     var suggestedName: String?
@@ -97,8 +97,16 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableVi
         return stack
     }
     func button(_ key: String, _ name: String, _ action: Selector, icon: String? = nil) -> NSButton {
-        let button = NSButton(title: name, target: self, action: action)
+        let button = PreviewPill(title: name, target: self, action: action)
         button.bezelStyle = .accessoryBar
+        button.isBordered = false
+        button.primary = key == "save"
+        if button.primary {
+            button.contentTintColor = NSColor(name: nil) { appearance in
+                appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? .black : .white
+            }
+        }
+        button.font = .systemFont(ofSize: 12, weight: .medium)
         button.toolTip = name
         if let icon {
             button.image = NSImage(systemSymbolName: icon, accessibilityDescription: name)
@@ -128,11 +136,13 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableVi
         }
         #endif
         let glass = NSVisualEffectView()
-        glass.material = .menu
+        glass.material = .popover
         glass.blendingMode = .withinWindow
         glass.state = .active
         glass.wantsLayer = true
-        glass.layer?.cornerRadius = 18
+        glass.layer?.cornerRadius = 20
+        glass.layer?.borderWidth = 0.75
+        glass.layer?.borderColor = NSColor.white.withAlphaComponent(0.32).cgColor
         glass.layer?.masksToBounds = true
         glass.addSubview(content)
         pin(content, glass, 6)
@@ -147,6 +157,7 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableVi
         window.isReleasedWhenClosed = false
         window.center()
         let root = NSView()
+        window.backgroundColor = previewCanvas
         window.contentView = root
         let icon = NSImageView(image: NSApp.applicationIconImage ?? NSImage())
         icon.widthAnchor.constraint(equalToConstant: 27).isActive = true
@@ -155,7 +166,6 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableVi
         filename.lineBreakMode = .byTruncatingMiddle
         filename.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         let save = button("save", "別名で保存", #selector(saveAs))
-        save.bezelStyle = .rounded
         orderNotice.textColor = .systemOrange
         orderNotice.font = .systemFont(ofSize: 11, weight: .medium)
         orderNotice.isHidden = true
@@ -183,6 +193,8 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableVi
         table.headerView = nil
         table.backgroundColor = .clear
         table.rowHeight = 109
+        table.allowsMultipleSelection = true
+        table.allowsEmptySelection = false
         table.delegate = self
         table.dataSource = self
         table.registerForDraggedTypes([dragType])
@@ -206,7 +218,18 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableVi
             .forEach(sidebar.addArrangedSubview)
         sidebar.widthAnchor.constraint(equalToConstant: 130).isActive = true
         let stage = NSView()
-        let body = row([sidebar, stage], spacing: 0)
+        let rail = NSVisualEffectView()
+        rail.material = .sidebar
+        rail.blendingMode = .withinWindow
+        rail.state = .active
+        rail.wantsLayer = true
+        rail.layer?.cornerRadius = 18
+        rail.layer?.masksToBounds = true
+        rail.layer?.borderWidth = 0.75
+        rail.layer?.borderColor = NSColor.white.withAlphaComponent(0.21).cgColor
+        rail.addSubview(sidebar)
+        pin(sidebar, rail)
+        let body = row([rail, stage], spacing: 6)
         body.alignment = .height
         root.addSubview(body)
         body.translatesAutoresizingMaskIntoConstraints = false
@@ -215,7 +238,7 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableVi
             header.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -14),
 
             header.heightAnchor.constraint(equalToConstant: 44),
-            body.leadingAnchor.constraint(equalTo: root.leadingAnchor),
+            body.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 6),
             body.trailingAnchor.constraint(equalTo: root.trailingAnchor),
             body.topAnchor.constraint(equalTo: header.bottomAnchor),
             body.bottomAnchor.constraint(equalTo: root.bottomAnchor)
@@ -225,7 +248,7 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableVi
         pdf.displayBox = .cropBox
         pdf.autoScales = true
         pdf.pageBreakMargins = NSEdgeInsets(top: 55, left: 18, bottom: 55, right: 18)
-        pdf.backgroundColor = .controlBackgroundColor
+        pdf.backgroundColor = previewCanvas
         pdf.place = { [weak self] in self?.place($0, $1) ?? false }
         pdf.move = { [weak self] in self?.finishMove($0, $1, $2) }
         NotificationCenter.default.addObserver(self, selector: #selector(pageChanged), name: .PDFViewPageChanged, object: pdf)
@@ -262,9 +285,9 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableVi
             button("fit", "ページ全体", #selector(fit)),
             button("plus", "拡大", #selector(zoomIn), icon: "plus")
         ])))
+        placeholder.isBordered = false
         placeholder.target = self
         placeholder.action = #selector(pick)
-        placeholder.bezelStyle = .rounded
         [toolbar, footer, placeholder].forEach {
             stage.addSubview($0)
             $0.translatesAutoresizingMaskIntoConstraints = false
@@ -486,17 +509,19 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableVi
         toolbar.isHidden = !active
         footer.isHidden = !active
         pdf.isHidden = !active
-        sidebar.isHidden = total < 2
+        sidebar.superview?.isHidden = total < 2
         counter.stringValue = active ? "\(index + 1) / \(total)" : ""
+        let rows = table.selectedRowIndexes
+        if rows.count > 1 { counter.stringValue += " · \(rows.count)ページ選択中" }
         buttons["undo"]?.isEnabled = !history.isEmpty
         buttons["redo"]?.isEnabled = !future.isEmpty
         buttons["save"]?.isEnabled = active && canEdit
         buttons["export"]?.isEnabled = document?.allowsCopying == true
         buttons["prev"]?.isEnabled = index > 0
         buttons["next"]?.isEnabled = index + 1 < total
-        buttons["up"]?.isEnabled = canEdit && index > 0
-        buttons["down"]?.isEnabled = canEdit && index + 1 < total
-        buttons["delete"]?.isEnabled = canEdit && total > 1
+        buttons["up"]?.isEnabled = canEdit && (rows.first ?? index) > 0
+        buttons["down"]?.isEnabled = canEdit && (rows.last ?? index) + 1 < total
+        buttons["delete"]?.isEnabled = canEdit && total > max(1, rows.count)
         for key in ["left", "right"] { buttons[key]?.isEnabled = canEdit }
         for segment in [1, 2] { tools.setEnabled(canEdit, forSegment: segment) }
     }
@@ -512,10 +537,15 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableVi
         update()
     }
     @objc func pageChanged() {
-        if !syncing && document != nil { refresh(index, reload: false) }
+        if !syncing && document != nil && !table.selectedRowIndexes.contains(index) { refresh(index, reload: false) }
     }
     func tableViewSelectionDidChange(_ notification: Notification) {
-        if !syncing && table.selectedRow >= 0 { refresh(table.selectedRow, reload: false) }
+        guard !syncing, let first = table.selectedRowIndexes.first else { return }
+        let row = table.selectedRowIndexes.contains(table.clickedRow) ? table.clickedRow : first
+        syncing = true
+        defer { syncing = false }
+        if let page = document?.page(at: row), pdf.currentPage !== page { pdf.go(to: page) }
+        update()
     }
     func numberOfRows(in tableView: NSTableView) -> Int { document?.pageCount ?? 0 }
     func tableView(_ tableView: NSTableView, viewFor column: NSTableColumn?, row: Int) -> NSView? {
@@ -546,8 +576,12 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableVi
     }
     func tableView(_ tableView: NSTableView, acceptDrop info: NSDraggingInfo,
                    row: Int, dropOperation: NSTableView.DropOperation) -> Bool {
-        guard let value = info.draggingPasteboard.string(forType: dragType), let from = Int(value) else { return false }
-        movePage(from, row > from ? row - 1 : row)
+        let rows = IndexSet((info.draggingPasteboard.pasteboardItems ?? []).compactMap {
+            $0.string(forType: dragType).flatMap(Int.init)
+        })
+        guard !rows.isEmpty else { return false }
+        let start = row - rows.count(in: 0..<row)
+        moveRows(rows, to: IndexSet(integersIn: start..<(start + rows.count)))
         return true
     }
 
@@ -579,22 +613,33 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableVi
         pdf.documentView?.needsDisplay = true
         refresh(row)
     }
-    func movePage(_ from: Int, _ to: Int) {
-        guard canEdit, let document, (0..<document.pageCount).contains(from),
-              (0..<document.pageCount).contains(to), from != to else { return }
-        func shift(_ start: Int, _ end: Int) {
-            var row = start
-            while row != end {
-                let next = row + (end > row ? 1 : -1)
-                document.exchangePage(at: row, withPageAt: next)
-                row = next
-            }
-        }
-        edit({ [weak self] in shift(from, to); self?.redraw(to) },
-             undo: { [weak self] in shift(to, from); self?.redraw(from) })
+    private func showRows(_ rows: IndexSet) {
+        guard let first = rows.first else { return }
+        redraw(first)
+        table.selectRowIndexes(rows, byExtendingSelection: false)
+        update()
     }
-    @objc func up() { movePage(index, index - 1) }
-    @objc func down() { movePage(index, index + 1) }
+
+    private func moveRows(_ rows: IndexSet, to target: IndexSet) {
+        guard canEdit, let document, !rows.isEmpty, rows != target, rows.count == target.count,
+              rows.last! < document.pageCount, target.last! < document.pageCount else { return }
+        // PDFKit can fail to exchange cached pages after undoing a deletion.
+        let pages = rows.compactMap { document.page(at: $0) }
+        guard pages.count == rows.count else { return }
+        func move(_ from: IndexSet, _ to: IndexSet) {
+            for i in from.reversed() { document.removePage(at: i) }
+            for (i, page) in zip(to, pages) { document.insert(page, at: i) }
+        }
+        edit({ [weak self] in move(rows, target); self?.showRows(target) },
+             undo: { [weak self] in move(target, rows); self?.showRows(rows) })
+    }
+    private func shiftRows(_ delta: Int) {
+        let rows = table.selectedRowIndexes
+        guard let first = rows.first, first + delta >= 0 else { return }
+        moveRows(rows, to: IndexSet(rows.map { $0 + delta }))
+    }
+    @objc func up() { shiftRows(-1) }
+    @objc func down() { shiftRows(1) }
     @objc func previous() { refresh(index - 1, reload: false) }
     @objc func next() { refresh(index + 1, reload: false) }
     @objc func zoomIn() { pdf.autoScales = false; pdf.zoomIn(nil) }
@@ -605,20 +650,32 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableVi
         window.appearance = NSAppearance(named: dark ? .aqua : .darkAqua)
     }
     @objc func deletePage() {
-        guard canEdit, let document, document.pageCount > 1, let page = pdf.currentPage else { return }
-        let row = index
-        edit({ [weak self] in document.removePage(at: row); self?.redraw(min(row, document.pageCount - 1)) },
-             undo: { [weak self] in document.insert(page, at: row); self?.redraw(row) })
+        let rows = table.selectedRowIndexes
+        guard canEdit, let document, let first = rows.first, document.pageCount > rows.count else { return }
+        let removed = rows.compactMap { document.page(at: $0) }
+        guard removed.count == rows.count else { return }
+        edit({ [weak self] in
+            for row in rows.reversed() { document.removePage(at: row) }
+            self?.redraw(min(first, document.pageCount - 1))
+        }, undo: { [weak self] in
+            for (row, page) in zip(rows, removed) { document.insert(page, at: row) }
+            self?.showRows(rows)
+        })
     }
     @objc func left() { rotate(-90) }
     @objc func right() { rotate(90) }
     func rotate(_ delta: Int) {
-        guard canEdit, let page = pdf.currentPage else { return }
-        let row = index
-        let before = page.rotation
-        let after = (before + delta + 360) % 360
-        edit({ [weak self] in page.rotation = after; self?.redraw(row, page) },
-             undo: { [weak self] in page.rotation = before; self?.redraw(row, page) })
+        let rows = table.selectedRowIndexes
+        guard canEdit, let document, !rows.isEmpty else { return }
+        let pages = rows.compactMap { document.page(at: $0) }.map { ($0, $0.rotation) }
+        func apply(_ editor: Editor?, _ angle: Int) {
+            for (page, before) in pages {
+                page.rotation = (before + angle + 360) % 360
+                editor?.thumbnails.removeObject(forKey: page)
+            }
+            editor?.showRows(rows)
+        }
+        edit({ [weak self] in apply(self, delta) }, undo: { [weak self] in apply(self, 0) })
     }
 
     func place(_ page: PDFPage, _ point: CGPoint, supplied: MarkStyle? = nil) -> Bool {
@@ -764,19 +821,22 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableVi
         guard !document.isEncrypted else { throw failure("この試作版では暗号化PDFの書き出しに対応していません。") }
         let output: PDFDocument
         if extract {
-            guard let original = pdf.currentPage, let page = original.copy() as? PDFPage else { throw failure("ページを抽出できません。") }
-            // PDFPage.copy loses the custom drawing subclass. Recreate those stamps.
-            for (source, copy) in zip(original.annotations, page.annotations) {
-                guard let item = source as? Markup else { continue }
-                page.removeAnnotation(copy)
-                let replacement = Markup(bounds: item.bounds, forType: .stamp, withProperties: nil)
-                replacement.style = item.style
-                replacement.contents = item.contents
-                replacement.shouldPrint = true
-                page.addAnnotation(replacement)
-            }
             output = PDFDocument()
-            output.insert(page, at: 0)
+            for row in table.selectedRowIndexes {
+                guard let original = document.page(at: row), let page = original.copy() as? PDFPage else { throw failure("ページを抽出できません。") }
+                // PDFPage.copy loses the custom drawing subclass. Recreate those stamps.
+                for (source, copy) in zip(original.annotations, page.annotations) {
+                    guard let item = source as? Markup else { continue }
+                    page.removeAnnotation(copy)
+                    let replacement = Markup(bounds: item.bounds, forType: .stamp, withProperties: nil)
+                    replacement.style = item.style
+                    replacement.contents = item.contents
+                    replacement.shouldPrint = true
+                    page.addAnnotation(replacement)
+                }
+                output.insert(page, at: output.pageCount)
+            }
+            guard output.pageCount > 0 else { throw failure("ページを選択してください。") }
             output.documentAttributes = document.documentAttributes
         } else { output = document }
         guard let data = output.dataRepresentation() else { throw failure("PDFを書き出せません。") }
@@ -825,9 +885,24 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableVi
             try check(buttons[key]?.window === window && buttons[key]?.isHiddenOrHasHiddenAncestor == false, "Mode " + key)
         }
         try check(renderedPage() != nil, "Page rendering")
+        table.selectRowIndexes([0, 2], byExtendingSelection: false)
+        try write(extracted, true)
+        try check(PDFDocument(url: extracted)?.pageCount == 2, "Multiple extraction")
+        right()
+        try check(document?.page(at: 2)?.rotation == 90 && document?.page(at: 1)?.rotation == 0, "Multiple rotation")
+        undoEdit()
+        deletePage()
+        try check(document?.pageCount == 1, "Multiple deletion")
+        undoEdit()
+        try check(table.selectedRowIndexes == [0, 2], "Restore selection")
+        table.selectRowIndexes([0, 1], byExtendingSelection: false)
+        down()
+        try check(table.selectedRowIndexes == [1, 2], "Move range")
+        undoEdit()
+        refresh(0)
         right()
         try check(document?.page(at: 0)?.rotation == 90, "Rotate")
-        movePage(0, 2)
+        moveRows([0], to: [2])
         try check(document?.page(at: 2)?.rotation == 90, "Reorder")
         try check(!orderNotice.isHidden, "Show reorder notice")
         undoEdit()

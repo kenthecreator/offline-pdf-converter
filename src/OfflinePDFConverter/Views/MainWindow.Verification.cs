@@ -544,15 +544,38 @@ public partial class MainWindow
             var pdf = Directory.GetFiles(imageFolder, "*.pdf").Single();
             using (var doc = UglyToad.PdfPig.PdfDocument.Open(pdf)) Check(doc.NumberOfPages == 1, "GUI image PDF output invalid.");
             checks.Add("image to PDF through the actual Start control and completion dialog");
-            var directTask = OpenDesktopEditorAsync(pdf);
-            await Until(() => desktop.Windows.Any(w => w.Title?.StartsWith(Path.GetFileName(pdf)) == true));
-            var single = desktop.Windows.Single(w => w.Title?.StartsWith(Path.GetFileName(pdf)) == true);
+            var sample = Path.Combine(root, "selection-preview.pdf");
+            using (var fixture = new PdfSharp.Pdf.PdfDocument())
+            {
+                for (int i = 0; i < 3; i++) fixture.AddPage();
+                fixture.Save(sample);
+            }
+            var directTask = OpenDesktopEditorAsync(sample);
+            await Until(() => desktop.Windows.Any(w => w.Title?.StartsWith(Path.GetFileName(sample)) == true));
+            var single = desktop.Windows.Single(w => w.Title?.StartsWith(Path.GetFileName(sample)) == true);
             await Until(() => single.GetVisualDescendants().OfType<Image>().Any(i => i.Source != null));
             var actions = single.GetVisualDescendants().OfType<Button>().Where(b => b.Content is string).ToList();
-            actions.Single(b => Equals(b.Content, "右回転")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            var rail = single.GetVisualDescendants().OfType<ListBox>().Single();
+            void Press(string label) => actions.Single(b => Equals(b.Content, label)).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Check(rail.SelectionMode.HasFlag(SelectionMode.Multiple), "Multiple selection disabled");
+            rail.Selection.SelectRange(0, 1);
+            Press("↓");
+            Check(rail.Selection.SelectedIndexes.Order().SequenceEqual(new[] { 1, 2 }), "Move range");
+            Press("戻す");
+            rail.SelectedIndex = 0;
+            rail.Selection.Select(2);
+            Check(rail.Selection.Count == 2, "Non-adjacent selection");
+            SaveSnapshot(Path.ChangeExtension(report, ".preview.png"), (Control)single.Content!);
+            Press("削除");
+            Check(rail.ItemCount == 1, "Delete selection");
+            Press("戻す");
+            Check(rail.ItemCount == 3, "Restore selection pages");
+            rail.SelectedIndex = 0;
+            rail.Selection.Select(2);
+            Press("右回転");
             actions.Single(b => Equals(b.Content, "通常版")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await directTask;
-            Check(_singleWork?.Angles.GetValueOrDefault(1) == 90, "Direct editor did not retain rotation");
+            Check(_singleWork?.Angles.GetValueOrDefault(1) == 90 && _singleWork.Angles.GetValueOrDefault(3) == 90 && !_singleWork.Angles.ContainsKey(2), "Direct editor did not retain rotation");
             _singleWork = null;
             checks.Add("Single PDF editor opens, rotates and returns to the normal screen");
             await VerifyV51Async(root, report, checks, Until);

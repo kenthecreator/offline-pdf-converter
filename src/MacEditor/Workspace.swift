@@ -25,13 +25,14 @@ extension Editor {
         modes.target = self
         modes.action = #selector(changeMode)
         modes.selectedSegment = 0
-        modes.controlSize = .large
+        modes.controlSize = .regular
+        modes.segmentStyle = .capsule
         for i in 0..<3 { modes.setWidth(92, forSegment: i) }
         let home = button("standard", "通常版", #selector(openStandard), icon: "house")
         home.imagePosition = .imageLeading
         home.toolTip = "通常版を開く"
         home.setAccessibilityLabel("通常版を開く")
-        let bar = row([icon, name, version, NSView(), modes,
+        let bar = row([icon, name, version, NSView(), glass(modes),
             home,
             button("theme", "ライト／ダーク", #selector(theme), icon: "circle.lefthalf.filled")], spacing: 10)
         root.addSubview(bar)
@@ -131,5 +132,44 @@ extension Editor {
                 }
             }
         }
+    }
+}
+
+// Same neutral canvas and inverted primary action as MainWindow.ThemePalette.
+let previewCanvas = NSColor(name: nil) { appearance in
+    NSColor(white: appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? 25/255 : 242/255, alpha: 1)
+}
+
+final class PreviewPill: NSButton {
+    var primary = false
+    override var intrinsicContentSize: NSSize {
+        let size = super.intrinsicContentSize
+        return NSSize(width: imagePosition == .imageOnly ? 28 : size.width + 16,
+                      height: max(26, size.height))
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        needsDisplay = true
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        let dark = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        let rect = bounds.insetBy(dx: 0.75, dy: 1)
+        let pill = NSBezierPath(roundedRect: rect, xRadius: rect.height/2, yRadius: rect.height/2)
+        let tone: CGFloat = primary ? (dark ? 229 : 44) : (dark ? 52 : 237)
+        NSColor(white: tone/255, alpha: isEnabled ? (primary ? 1 : 0.78) : 0.38).setFill()
+        pill.fill()
+        let shine: CGFloat = primary || dark ? 0.12 : 0.60
+        NSGradient(colors: [.white.withAlphaComponent(shine), .clear,
+                            .black.withAlphaComponent(0.06)])?.draw(in: pill, angle: isFlipped ? 90 : -90)
+        if isHighlighted {
+            NSColor.labelColor.withAlphaComponent(0.14).setFill()
+            pill.fill()
+        }
+        NSColor(white: dark ? 1 : 0.45, alpha: 0.24).setStroke()
+        pill.lineWidth = 0.8
+        pill.stroke()
+        super.draw(dirtyRect)
     }
 }
