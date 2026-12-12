@@ -1,172 +1,22 @@
-name: Verify and prepare v6.0
+name: Finish verified PDF Workset (v6.0) release
 on:
   push:
     branches: [codex/pdf-workset-v6]
-  workflow_dispatch:
-    inputs:
-      prepare_draft:
-        description: Create the v6.0 draft if all checks pass on main
-        type: boolean
-        default: false
-
 permissions:
-  contents: read
-
-concurrency:
-  group: release-v6.0-${{ github.ref }}
-  cancel-in-progress: true
-
+  contents: write
 jobs:
-  build:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: windows-2022
-            suffix: Windows-x64
-            target: windows
-          - os: macos-15
-            suffix: macOS-arm64
-            target: mac
-    runs-on: ${{ matrix.os }}
-    env:
-      PACKAGE_TITLE: PDF Workset (v6.0)
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: 6b334cb15887680b8f4d913e60ef8e327734d760
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '8.0.x'
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Verify metadata and prepare the pinned dependencies
-        shell: bash
-        run: |
-          python scripts/verify-v6.0-release.py
-          python -m pip install fonttools==4.61.1
-          python scripts/prepare-ocr-font.py
-      - name: PDF, cancellation and file safety regressions
-        run: dotnet run --project tests/RegressionTests -c Release -p:PaddleOcrEdition=false -p:UsedAvaloniaProducts=
-      - name: Searchable PDF, four languages and appearance preservation
-        shell: bash
-        run: |
-          dotnet build tests/SearchablePdfTests -c Release -p:PaddleOcrEdition=true -p:UsedAvaloniaProducts=
-          dotnet artifacts/paddle-edition/bin/SearchablePdfTests/Release/net8.0/SearchablePdfTests.dll . artifacts/searchable-verification
-      - name: Small Japanese table text and page-number-only text layers
-        shell: bash
-        run: |
-          dotnet build tests/SmallTextOcrTests -c Release -p:PaddleOcrEdition=true -p:UsedAvaloniaProducts=
-          dotnet artifacts/paddle-edition/bin/SmallTextOcrTests/Release/net8.0/SmallTextOcrTests.dll . artifacts/small-text-verification
-      - name: Build exact macOS distribution
-        if: runner.os == 'macOS'
-        run: python scripts/build-paddle-edition.py --target mac
-      - name: Build exact Windows distribution
-        if: runner.os == 'Windows'
-        run: python scripts/build-paddle-edition.py --target windows
-      - name: Verify archive and checksum
-        run: python scripts/verify-v6.0-release.py --archives dist/paddle-edition --target ${{ matrix.suffix }}
-      - name: Test exact macOS ZIP
-        if: runner.os == 'macOS'
-        shell: bash
-        run: |
-          ditto -x -k "dist/paddle-edition/$PACKAGE_TITLE-macOS-arm64.zip" isolated
-          app="isolated/$PACKAGE_TITLE.app"
-          codesign --verify --deep --strict "$app"
-          exe="$app/Contents/MacOS/PDFWorkset.PaddleEdition"
-          mkdir -p "$RUNNER_TEMP/pdfworkset-work"
-          "$exe" --verify-work save "$RUNNER_TEMP/pdfworkset-work"
-          "$exe" --verify-work restore "$RUNNER_TEMP/pdfworkset-work"
-          PATH=/usr/bin:/bin DOTNET_BUNDLE_EXTRACT_BASE_DIR="$RUNNER_TEMP/pdfworkset-offline" "$exe" --verify-offline reports/macos-features.json
-          PATH=/usr/bin:/bin DOTNET_BUNDLE_EXTRACT_BASE_DIR="$RUNNER_TEMP/pdfworkset-gui" "$exe" --verify-gui reports/macos-gui.json
-      - name: Test exact Windows ZIP with network blocked
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          Expand-Archive -LiteralPath "dist/paddle-edition/${env:PACKAGE_TITLE}-Windows-x64.zip" -DestinationPath isolated
-          $exe = "isolated/$env:PACKAGE_TITLE.exe"
-          $work = New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/pdfworkset-work"
-          foreach ($step in 'save','restore') {
-            $result = Start-Process -FilePath $exe -ArgumentList "--verify-work $step `"$work`"" -Wait -PassThru
-            if ($result.ExitCode -ne 0) { throw "Workspace verification failed" }
-          }
-          ./scripts/verify-windows-single-exe.ps1 -ExePath $exe -BlockNetwork -ReportPath reports/windows2022-features.json
-          ./scripts/verify-windows-single-exe.ps1 -ExePath $exe -BlockNetwork -VerifyGui -ReportPath reports/windows2022-gui.json
-      - uses: actions/upload-artifact@v4
-        with:
-          name: v6.0-${{ matrix.target }}
-          path: |
-            dist/paddle-edition/*.zip
-            dist/paddle-edition/*.sha256.txt
-          if-no-files-found: error
-      - uses: actions/upload-artifact@v4
-        with:
-          name: v6.0-${{ matrix.target }}-evidence
-          path: reports/
-          if-no-files-found: error
-
-  windows-2025:
-    needs: build
-    runs-on: windows-2025
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: 6b334cb15887680b8f4d913e60ef8e327734d760
-      - uses: actions/download-artifact@v4
-        with:
-          name: v6.0-windows
-          path: candidate
-      - name: Test the same Windows ZIP on Windows Server 2025
-        shell: pwsh
-        run: |
-          $archive = @(Get-ChildItem candidate -Recurse -Filter '*.zip')
-          if ($archive.Count -ne 1) { throw 'Expected one Windows release archive.' }
-          Expand-Archive -LiteralPath $archive[0].FullName -DestinationPath isolated
-          $exe = 'isolated/PDF Workset (v6.0).exe'
-          ./scripts/verify-windows-single-exe.ps1 -ExePath $exe -BlockNetwork -ReportPath reports/windows2025-features.json
-          ./scripts/verify-windows-single-exe.ps1 -ExePath $exe -BlockNetwork -VerifyGui -ReportPath reports/windows2025-gui.json
-      - uses: actions/upload-artifact@v4
-        with:
-          name: v6.0-windows2025-evidence
-          path: reports/
-          if-no-files-found: error
-
-  draft:
-    if: |
-      (github.ref == 'refs/heads/codex/pdf-workset-v6' && github.event_name == 'push') ||
-      (github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.prepare_draft)
-    needs: [build, windows-2025]
+  finish:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v4
         with:
           ref: 6b334cb15887680b8f4d913e60ef8e327734d760
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: v6.0-*
-          path: candidate
-      - name: Refresh the verified PDF Workset (v6.0) release once
+      - name: Promote only the files verified by run 48939308080
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
-          python scripts/verify-v6.0-release.py --archives candidate
-          mkdir release-assets
-          for target in Windows-x64 macOS-arm64; do
-            source=$(find candidate -type f -name "PDF Workset (v6.0)-$target.zip")
-            name="PDF.Workset.v6.0-$target.zip"
-            cp "$source" "release-assets/$name"
-            (cd release-assets && sha256sum "$name" > "$name.sha256.txt")
-          done
-          for report in macos-features macos-gui windows2022-features windows2022-gui windows2025-features windows2025-gui; do
-            source=$(find candidate -type f -name "$report.json")
-            test -f "$source"
-            cp "$source" "release-assets/verification-$report.json"
-          done
           export GH_REPO="$GITHUB_REPOSITORY"
           repo="repos/$GITHUB_REPOSITORY"
           tag=v6.0-workset
@@ -175,18 +25,15 @@ jobs:
           check_ref() { test "$(gh api "$repo/git/ref/tags/$tag" --jq .object.sha)" = "$1"; }
           check_ref "$old"
           rel="$repo/releases/479201804"
-          gh api "$rel" > before.json
-          jq -e '.tag_name=="v6.0-workset" and (.immutable|not) and (.assets|length)==10' before.json
-          mkdir staged
-          for f in release-assets/*; do
-            name=$(basename "$f")
-            jq -e --arg n "$name" '.assets[]|select(.name==$n)|.id' before.json
-            cp "$f" "staged/new-$name"
-          done
-          gh release upload "$tag" staged/*
+          test "$(gh api "$repo/git/ref/heads/main" --jq .object.sha)" = "$new"
           gh api "$rel" > staged.json
-          for f in staged/*; do
-            jq -e --arg n "$(basename "$f")" --arg d "sha256:$(sha256sum "$f"|cut -d' ' -f1)" '.assets[]|select(.name==$n and .digest==$d)|.id' staged.json
+          jq -e '.tag_name=="v6.0-workset" and (.immutable|not) and ([.assets[].id]|sort)==([868807373,868807371,868807369,868807370,868807368,868807405,868807409,868807422,868807435,868807445,868865431,868865439,868865440,868865432,868865433,868865465,868865473,868865476,868865508,868865510]|sort)' staged.json
+          jq '.assets |= map(select(.name | startswith("new-") | not))' staged.json > before.json
+          jq -e '([.assets[].id]|sort)==([868807373,868807371,868807369,868807370,868807368,868807405,868807409,868807422,868807435,868807445]|sort)' before.json
+          mkdir release-assets
+          for name in $(jq -r '.assets[].name' before.json); do
+            jq -e --arg n "new-$name" '.assets[]|select(.name==$n and .state=="uploaded")|.id' staged.json
+            touch "release-assets/$name"
           done
           check_ref "$old"
           gh api -X PATCH "$repo/git/refs/tags/$tag" -f sha="$new" -F force=false
