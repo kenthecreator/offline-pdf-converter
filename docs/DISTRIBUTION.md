@@ -20,10 +20,17 @@ Windowsでの作成は [Windows用単体exeのビルド手順](BUILD_WINDOWS.md)
 
 `Verify and prepare v6.0` はWindows Server 2022とmacOSで各配布ZIPを作成し、Windows Server 2025で同じWindows ZIPを再検証します。両Windows環境では対象exeのネットワークを遮断します。
 
-## GitHub Releasesと公式ページの切り替え
+## 公開済みZIPの取得と照合
 
-1. `codex/pdf-workset-v6` に公開候補を push すると、`Verify and prepare v6.0` が始まります。
-2. 両OSのビルド・GUI検証が成功すると、検証結果とZIPを含む `v6.0-workset` のリリース下書きができます。検証したコミットを `main` に反映します。
-3. 管理者のGitHub CLI認証で `python3 scripts/publish-v6.0.py` を実行すると、下書きのZIP・SHA-256・検証結果と、CIで検証したコミットのダウンロードページを読み取りで照合します。
-4. 公開を実行する際は、同じスクリプトに `--publish` を付けます。v6.0を公開してタグと最新版を確認した後、`gh-pages` に新しいアイコンと `index.html` を反映します。Pagesのデプロイ後に、アイコン、2つのZIPとSHA-256、使い方リンクを確認します。
-5. 作業フォルダのREADMEと公開版の記録も、実際に確認したタグと配布パスに更新します。
+[正式リリース](https://github.com/kenthecreator/pdf-workset/releases/tag/v6.0-workset) のZIPと同名の .sha256.txt を空のフォルダに取得します。
+
+```sh
+gh release download v6.0-workset --repo kenthecreator/pdf-workset --pattern 'PDF.Workset.v6.0-*.zip*'
+shasum -a 256 -c PDF.Workset.v6.0-*.zip.sha256.txt
+```
+
+Windowsでは Get-FileHash -Algorithm SHA256 で各ZIPを計算し、対応する .sha256.txt と照合します。両OSとも一致を確認してから展開してください。
+
+## Preview統合版の検証
+
+検証専用ブランチで release-v6.0.yml を workflow_dispatch から実行し、prepare_draft は false にします。実行結果はコミットと実行IDで区別します。公開済みの v6.0-workset は再利用せず、次回公開時は新しいタグとリンク先を設定してください。公開時の手順は[公開コミットの記録](https://github.com/kenthecreator/pdf-workset/blob/v6.0-workset/docs/DISTRIBUTION.md)を参照してください。

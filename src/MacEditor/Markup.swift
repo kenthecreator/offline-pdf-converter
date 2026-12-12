@@ -55,10 +55,25 @@ struct MarkStyle: Codable {
         return NSAttributedString(string: text ?? "", attributes: attributes)
     }
 
-    func frame(at point: CGPoint, in crop: CGRect) -> CGRect {
+    // Optional for compatibility with drafts saved before direct rotation.
+    var angle: CGFloat?
+    var cornerRadius: CGFloat?
+    var radius: CGFloat { min(cornerRadius ?? 12, min(width,height)/2) }
+    var radians: CGFloat { angle ?? 0 }
+    var localSize: CGSize {
+        if text == nil { return CGSize(width: width, height: height) }
+        if text?.isEmpty == true { return CGSize(width: 160, height: ceil(size * 1.5) + 10) }
         let measured = label.size()
-        let w = min(crop.width, text == nil ? width : ceil(measured.width) + 10)
-        let h = min(crop.height, text == nil ? height : ceil(measured.height) + 10)
+        return CGSize(width: ceil(measured.width)+10, height: ceil(measured.height)+10)
+    }
+    var envelope: CGSize {
+        let c = abs(cos(radians)), s = abs(sin(radians)), size = localSize
+        return CGSize(width: c*size.width+s*size.height, height: s*size.width+c*size.height)
+    }
+    func frame(at point: CGPoint, in crop: CGRect) -> CGRect {
+        let box = envelope
+        let w = min(crop.width, box.width)
+        let h = min(crop.height, box.height)
         return CGRect(x: max(crop.minX, min(point.x, crop.maxX - w)),
                       y: max(crop.minY, min(point.y - h, crop.maxY - h)), width: w, height: h)
     }
@@ -67,7 +82,22 @@ struct MarkStyle: Codable {
 // PDFKit writes the custom drawing into the stamp's PDF appearance stream.
 final class Markup: PDFAnnotation {
     var style = MarkStyle()
+    // Interactive stamps are painted by LiveMarkup. Only output and
+    // thumbnail rendering need their appearance in the PDFKit pass.
+    var live: Bool {
+        get { !shouldDisplay }
+        set { shouldDisplay = !newValue }
+    }
+    static func rendering<T>(_ pages: [PDFPage], _ body: () -> T) -> T {
+        let marks = pages.flatMap { $0.annotations.compactMap { $0 as? Markup } }.filter { $0.live }
+        marks.forEach { $0.live = false }
+        defer { marks.forEach { $0.live = true } }
+        return body()
+    }
     override func draw(with box: PDFDisplayBox, in context: CGContext) {
+        paint(in: context)
+    }
+    func paint(in context: CGContext) {
         context.saveGState()
         NSGraphicsContext.saveGraphicsState()
         defer {
@@ -75,7 +105,11 @@ final class Markup: PDFAnnotation {
             context.restoreGState()
         }
         NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: false)
-        context.clip(to: bounds)
+        let pose = MarkPose(style: style, bounds: self.bounds)
+        context.clip(to: self.bounds)
+        context.translateBy(x: pose.center.x, y: pose.center.y)
+        context.rotate(by: style.radians)
+        let bounds = CGRect(x: -pose.size.width/2, y: -pose.size.height/2, width: pose.size.width, height: pose.size.height)
         if style.text != nil {
             style.background?.setFill()
             if style.background != nil { bounds.fill() }
@@ -87,7 +121,7 @@ final class Markup: PDFAnnotation {
         let path: NSBezierPath
         switch style.shape {
         case .rectangle: path = NSBezierPath(rect: rect)
-        case .rounded: path = NSBezierPath(roundedRect: rect, xRadius: 12, yRadius: 12)
+        case .rounded: path = NSBezierPath(roundedRect: rect, xRadius: style.radius, yRadius: style.radius)
         case .ellipse: path = NSBezierPath(ovalIn: rect)
         case .line:
             path = NSBezierPath()
@@ -99,84 +133,5 @@ final class Markup: PDFAnnotation {
         style.color.setStroke()
         path.lineWidth = style.thickness
         path.stroke()
-    }
-}
-
-extension Editor {
-    func options(_ previous: MarkStyle) -> MarkStyle? {
-        var style = previous
-        let isText = style.text != nil
-        let alert = NSAlert()
-        alert.messageText = isText ? "文字の設定" : "図形の設定"
-        alert.addButton(withTitle: "適用")
-        alert.addButton(withTitle: "キャンセル")
-        let stack = NSStackView()
-        stack.orientation = .vertical
-        stack.alignment = .leading
-        stack.spacing = 12
-        func title(_ value: String) -> NSTextField { NSTextField(labelWithString: value) }
-        func number(_ value: CGFloat) -> NSTextField {
-            let field = NSTextField(string: String(Int(value)))
-            field.widthAnchor.constraint(equalToConstant: 52).isActive = true
-            return field
-        }
-        let color = NSColorWell()
-        color.color = style.color
-        let background = NSColorWell()
-        background.color = style.background ?? .white
-        let fill = NSButton(checkboxWithTitle: isText ? "背景色" : "塗りつぶし", target: nil, action: nil)
-        fill.state = style.background == nil ? .off : .on
-        let field = NSTextField(string: style.text ?? "")
-        let fonts = NSPopUpButton()
-        let bold = NSButton(checkboxWithTitle: "太字", target: nil, action: nil)
-        let underline = NSButton(checkboxWithTitle: "下線", target: nil, action: nil)
-        let size = number(style.size)
-        let shape = NSSegmentedControl(labels: Shape.allCases.map(\.rawValue), trackingMode: .selectOne, target: nil, action: nil)
-        let width = number(style.width), height = number(style.height), thickness = number(style.thickness)
-        if isText {
-            field.widthAnchor.constraint(equalToConstant: 350).isActive = true
-            field.placeholderString = "追加する文字を入力"
-            stack.addArrangedSubview(field)
-            for family in NSFontManager.shared.availableFontFamilies.sorted() {
-                let name = NSFontManager.shared.localizedName(forFamily: family, face: nil)
-                let item = NSMenuItem(title: name, action: nil, keyEquivalent: "")
-                item.representedObject = family
-                fonts.menu?.addItem(item)
-            }
-            fonts.selectItem(at: fonts.indexOfItem(withRepresentedObject: style.family))
-            fonts.widthAnchor.constraint(equalToConstant: 265).isActive = true
-            bold.state = style.bold ? .on : .off
-            underline.state = style.underline ? .on : .off
-            stack.addArrangedSubview(row([title("フォント"), fonts]))
-            stack.addArrangedSubview(row([title("サイズ"), size, title("pt"), bold, underline]))
-            stack.addArrangedSubview(row([title("文字色"), color, fill, background]))
-            alert.window.initialFirstResponder = field
-        } else {
-            shape.selectedSegment = Shape.allCases.firstIndex(of: style.shape) ?? 0
-            stack.addArrangedSubview(shape)
-            stack.addArrangedSubview(row([title("幅"), width, title("高さ"), height, title("pt")]))
-            stack.addArrangedSubview(row([title("線の太さ"), thickness, title("pt"), title("線色"), color]))
-            stack.addArrangedSubview(row([fill, background, title("（線には適用されません）")]))
-        }
-        stack.frame.size = stack.fittingSize
-        alert.accessoryView = stack
-        defer { color.deactivate(); background.deactivate() }
-        guard alert.runModal() == .alertFirstButtonReturn else { return nil }
-        if isText {
-            guard !field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
-            style.text = field.stringValue
-            style.family = fonts.selectedItem?.representedObject as? String ?? style.family
-            style.bold = bold.state == .on
-            style.underline = underline.state == .on
-            style.size = CGFloat(min(300, max(1, size.integerValue)))
-        } else {
-            style.shape = Shape.allCases[shape.selectedSegment]
-            style.thickness = CGFloat(min(50, max(1, thickness.integerValue)))
-            style.width = max(style.thickness + 1, CGFloat(width.integerValue))
-            style.height = max(style.thickness, CGFloat(height.integerValue))
-        }
-        style.color = color.color
-        style.background = fill.state == .on ? background.color : nil
-        return style
     }
 }

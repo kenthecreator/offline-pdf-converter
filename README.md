@@ -2,6 +2,8 @@
 
 完全オフライン動作を前提にした、Windows x64／macOS Apple Silicon向けのPDF・画像変換とPDF編集のデスクトップアプリです。[公式ダウンロードページ](https://kenthecreator.github.io/pdf-workset/)から配布ZIPを取得できます。
 
+[公開版 v6.0-workset](https://github.com/kenthecreator/pdf-workset/releases/tag/v6.0-workset) と、このブランチの検証版は内部バージョンが同じです。検証版では、Previewでのページ複数選択、テキストボックスへの直接入力、文字・図形の移動や回転、通常画面の「保存」「開く」を追加・改善しています。
+
 v6.0では、PDFから直接開ける専用編集画面、文書情報の編集、作業の保存と再開を追加しました。Mac版はmacOS 13以降のApple Siliconに対応します。
 
 v5.6では、PDF編集の「選択ページを削除」「選択ページのみ出力」で、ページ番号とチェックボックスをサムネイルの上に配置しました。画像を約0.6秒押し続けるとページが拡大し、ボタンを離すと一覧に戻ります。

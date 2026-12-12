@@ -30,11 +30,11 @@ namespace PDFWorkset.Views;
 
 public partial class MainWindow
 {
-    private async Task OpenSimpleEditWindowAsync(PdfPagePreviewItem pageItem, Window? owner = null, List<PdfTextEditDraft>? texts = null, List<PdfShapeEditDraft>? shapes = null)
+    private async Task OpenSimpleEditWindowAsync(PdfPagePreviewItem pageItem, Window? owner = null, List<PdfTextEditDraft>? texts = null, List<PdfShapeEditDraft>? shapes = null, PageSession? embedded = null)
     {
         texts ??= _pdfTextEdits;
         shapes ??= _pdfShapeEdits;
-        const double baseCanvasWidth = 720;
+        double baseCanvasWidth = 720;
         double previewZoom = 1.0;
         var canvasWidth = baseCanvasWidth;
         var canvasHeight = Math.Max(420, canvasWidth * pageItem.PageHeightPoints / pageItem.PageWidthPoints);
@@ -47,6 +47,9 @@ public partial class MainWindow
         PdfShapeEditDraft? selectedShape = null;
         PdfShapeEditDraft? activeShape = null;
         object? copiedDraft = null;
+        var group = new PageObjectSelection();
+        bool movingGroup = false;
+        bool groupChanged = false;
         var undoStack = new Stack<(List<PdfTextEditDraft> Texts, List<PdfShapeEditDraft> Shapes)>();
         bool isRestoringUndo = false;
         bool isResizing = false;
@@ -550,16 +553,16 @@ public partial class MainWindow
             RefreshOverlays();
         }
 
-        textBox.TextChanged += (_, _) => ApplyFieldsToSelected();
+        textBox.PropertyChanged += (_, e) => { if (e.Property == TextBox.TextProperty) ApplyFieldsToSelected(); };
         fontFamilyCombo.SelectionChanged += (_, _) => ApplyFieldsToSelected();
-        fontSizeBox.TextChanged += (_, _) => ApplyFieldsToSelected();
-        widthBox.TextChanged += (_, _) => ApplyFieldsToSelected();
-        heightBox.TextChanged += (_, _) => ApplyFieldsToSelected();
-        backgroundColorBox.TextChanged += (_, _) => ApplyFieldsToSelected();
-        textColorBox.TextChanged += (_, _) => ApplyFieldsToSelected();
-        shapeFillColorBox.TextChanged += (_, _) => ApplyFieldsToSelected();
-        shapeStrokeColorBox.TextChanged += (_, _) => ApplyFieldsToSelected();
-        shapeStrokeThicknessBox.TextChanged += (_, _) => ApplyFieldsToSelected();
+        fontSizeBox.PropertyChanged += (_, e) => { if (e.Property == TextBox.TextProperty) ApplyFieldsToSelected(); };
+        widthBox.PropertyChanged += (_, e) => { if (e.Property == TextBox.TextProperty) ApplyFieldsToSelected(); };
+        heightBox.PropertyChanged += (_, e) => { if (e.Property == TextBox.TextProperty) ApplyFieldsToSelected(); };
+        backgroundColorBox.PropertyChanged += (_, e) => { if (e.Property == TextBox.TextProperty) ApplyFieldsToSelected(); };
+        textColorBox.PropertyChanged += (_, e) => { if (e.Property == TextBox.TextProperty) ApplyFieldsToSelected(); };
+        shapeFillColorBox.PropertyChanged += (_, e) => { if (e.Property == TextBox.TextProperty) ApplyFieldsToSelected(); };
+        shapeStrokeColorBox.PropertyChanged += (_, e) => { if (e.Property == TextBox.TextProperty) ApplyFieldsToSelected(); };
+        shapeStrokeThicknessBox.PropertyChanged += (_, e) => { if (e.Property == TextBox.TextProperty) ApplyFieldsToSelected(); };
         boldToggle.IsCheckedChanged += (_, _) => ApplyFieldsToSelected();
         underlineToggle.IsCheckedChanged += (_, _) => ApplyFieldsToSelected();
         bool HandleTextStyleShortcut(KeyEventArgs e)
@@ -595,7 +598,7 @@ public partial class MainWindow
                 Y = Math.Round(Math.Clamp(pdfY, 0, pageItem.PageHeightPoints), 1),
                 Width = ParsePositiveDouble(widthBox.Text, "幅"),
                 Height = ParsePositiveDouble(heightBox.Text, "高さ"),
-                Text = textBox.Text?.Trim() ?? string.Empty,
+                Text = embedded == null ? textBox.Text?.Trim() ?? string.Empty : string.Empty,
                 FontFamily = SelectedFontFamily(),
                 FontSize = ParsePositiveDouble(fontSizeBox.Text, "文字サイズ"),
                 AddWhiteBox = !IsNoColor(backgroundColorBox.Text),
@@ -771,6 +774,7 @@ public partial class MainWindow
                 TextColorHex = source.TextColorHex,
                 TextAlignment = source.TextAlignment,
                 IsBold = source.IsBold,
+                RotationDegrees = source.RotationDegrees,
                 IsUnderline = source.IsUnderline
             };
         }
@@ -834,6 +838,7 @@ public partial class MainWindow
                 TextColorHex = source.TextColorHex,
                 TextAlignment = source.TextAlignment,
                 IsBold = source.IsBold,
+                RotationDegrees = source.RotationDegrees,
                 IsUnderline = source.IsUnderline
             };
         }
@@ -863,6 +868,7 @@ public partial class MainWindow
                 return;
             }
 
+            if (embedded != null) { embedded.Checkpoint(); return; }
             undoStack.Push((
                 pageEdits.Select(SnapshotTextEdit).ToList(),
                 pageShapes.Select(SnapshotShapeEdit).ToList()));
@@ -870,6 +876,7 @@ public partial class MainWindow
 
         void RestoreUndo()
         {
+            if (embedded != null) { embedded.Undo(); return; }
             if (undoStack.Count == 0)
             {
                 return;
@@ -884,6 +891,7 @@ public partial class MainWindow
                 selectedEdit = null;
                 selectedShape = null;
                 inlineEditingEdit = null;
+                group.Clear();
                 pageEdits.Clear();
                 foreach (var edit in snapshot.Texts.Select(SnapshotTextEdit))
                 {
@@ -921,7 +929,7 @@ public partial class MainWindow
         void ResizeCanvas()
         {
             canvasWidth = baseCanvasWidth * previewZoom;
-            canvasHeight = Math.Max(420 * previewZoom, canvasWidth * pageItem.PageHeightPoints / pageItem.PageWidthPoints);
+            canvasHeight = canvasWidth * pageItem.PageHeightPoints / pageItem.PageWidthPoints;
             canvas.Width = canvasWidth;
             canvas.Height = canvasHeight;
             previewImage.Width = canvasWidth;
@@ -1052,8 +1060,40 @@ public partial class MainWindow
             newHeight = Math.Clamp(newHeight, Math.Min(8, pageItem.PageHeightPoints - newY), pageItem.PageHeightPoints - newY);
         }
 
+        bool SelectOrMoveGroup(object item, PointerPressedEventArgs e)
+        {
+            var modifier = OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control;
+            if (e.KeyModifiers.HasFlag(modifier))
+            {
+                group.Toggle(item, (object?)selectedEdit ?? selectedShape);
+                inlineEditingEdit = null;
+                selectedEdit = group.Single as PdfTextEditDraft;
+                selectedShape = group.Single as PdfShapeEditDraft;
+                if (selectedEdit != null) LoadSelectedEdit(selectedEdit);
+                if (selectedShape != null) LoadSelectedShape(selectedShape);
+                if (group.Count < 2) group.Clear();
+                canvas.Focus();
+                e.Handled = true;
+                RefreshOverlays();
+                return true;
+            }
+            if (!group.Contains(item) || e.ClickCount > 1)
+            {
+                group.Clear();
+                return false;
+            }
+            group.Begin();
+            movingGroup = true;
+            groupChanged = false;
+            dragStart = e.GetPosition(canvas);
+            e.Pointer.Capture(canvas);
+            e.Handled = true;
+            return true;
+        }
+
         void RefreshOverlays()
         {
+            if (selectedEdit != null || selectedShape != null) group.Clear();
             while (canvas.Children.Count > 1)
             {
                 canvas.Children.RemoveAt(1);
@@ -1218,6 +1258,7 @@ public partial class MainWindow
 
                     void StartLineMove(PointerPressedEventArgs e)
                     {
+                        if (SelectOrMoveGroup(shape, e)) return;
                         PushUndo();
                         selectedEdit = null;
                         inlineEditingEdit = null;
@@ -1238,6 +1279,10 @@ public partial class MainWindow
 
                     hitLine.PointerPressed += (_, e) => StartLineMove(e);
                     line.PointerPressed += (_, e) => StartLineMove(e);
+                    if (group.Contains(shape))
+                        lineCanvas.Children.Add(new Avalonia.Controls.Shapes.Line {
+                            StartPoint = startPoint, EndPoint = endPoint, IsHitTestVisible = false,
+                            Stroke = Brushes.DodgerBlue, Opacity = .45, StrokeThickness = lineStrokeThickness + 6 });
                     lineCanvas.Children.Add(hitLine);
                     lineCanvas.Children.Add(line);
                     lineCanvas.Children.Add(LineHandle("LineStart", startPoint));
@@ -1471,10 +1516,10 @@ public partial class MainWindow
                     Width = Math.Max(16, width),
                     Height = Math.Max(16, height),
                     Background = Brushes.Transparent,
-                    BorderBrush = selectedShape == shape
+                    BorderBrush = group.Contains(shape) ? Brushes.DodgerBlue : selectedShape == shape
                         ? new SolidColorBrush(Color.Parse("#202020"))
                         : Brushes.Transparent,
-                    BorderThickness = selectedShape == shape ? new Thickness(2) : new Thickness(0),
+                    BorderThickness = group.Contains(shape) || selectedShape == shape ? new Thickness(2) : new Thickness(0),
                     Cursor = new Cursor(StandardCursorType.SizeAll),
                     Child = new Grid
                     {
@@ -1497,8 +1542,10 @@ public partial class MainWindow
                 };
                 shapeBox.RenderTransformOrigin = RelativePoint.Center;
                 shapeBox.RenderTransform = new RotateTransform(shape.RotationDegrees);
+                shapeBox.Classes.Add("page-shape-object");
                 shapeBox.PointerPressed += (_, e) =>
                 {
+                    if (SelectOrMoveGroup(shape, e)) return;
                     PushUndo();
                     selectedEdit = null;
                     inlineEditingEdit = null;
@@ -1659,6 +1706,11 @@ public partial class MainWindow
                     return handle;
                 }
 
+                var turn = ResizeHandle("Rotate", HorizontalAlignment.Center, VerticalAlignment.Top);
+                turn.Width = turn.Height = 24;
+                turn.Margin = new Thickness(0,-40,0,0);
+                turn.CornerRadius = new CornerRadius(12);
+                turn.Child = new TextBlock { Text="↻", Foreground=Brushes.Black, HorizontalAlignment=HorizontalAlignment.Center, VerticalAlignment=VerticalAlignment.Center };
                 var topLeftHandle = ResizeHandle("TopLeft", HorizontalAlignment.Left, VerticalAlignment.Top);
                 var topHandle = ResizeHandle("Top", HorizontalAlignment.Center, VerticalAlignment.Top);
                 var topRightHandle = ResizeHandle("TopRight", HorizontalAlignment.Right, VerticalAlignment.Top);
@@ -1702,16 +1754,16 @@ public partial class MainWindow
                     Background = edit.AddWhiteBox && !IsNoColor(edit.BackgroundColorHex) && TryParseColor(edit.BackgroundColorHex, out var bgColor)
                         ? new SolidColorBrush(bgColor)
                         : Brushes.Transparent,
-                    BorderBrush = selectedEdit == edit
+                    BorderBrush = group.Contains(edit) ? Brushes.DodgerBlue : selectedEdit == edit
                         ? new SolidColorBrush(Color.Parse("#202020"))
                         : new SolidColorBrush(Color.Parse("#707070")),
-                    BorderThickness = selectedEdit == edit ? new Thickness(2) : new Thickness(1),
+                    BorderThickness = group.Contains(edit) || selectedEdit == edit ? new Thickness(2) : new Thickness(1),
                     Cursor = new Cursor(StandardCursorType.SizeAll),
                     Child = new Grid
                     {
                         Children =
                         {
-                            textControl,
+                            textControl, turn,
                             topLeftHandle,
                             topHandle,
                             topRightHandle,
@@ -1726,8 +1778,12 @@ public partial class MainWindow
                 };
                 inlineDeleteButton.HorizontalAlignment = HorizontalAlignment.Right;
                 inlineDeleteButton.VerticalAlignment = VerticalAlignment.Top;
+                box.RenderTransformOrigin = RelativePoint.Center;
+                box.RenderTransform = new RotateTransform(edit.RotationDegrees);
+                box.Classes.Add("page-text-object");
                 box.PointerPressed += (_, e) =>
                 {
+                    if (SelectOrMoveGroup(edit, e)) return;
                     selectedEdit = edit;
                     selectedShape = null;
                     LoadSelectedEdit(edit);
@@ -1782,6 +1838,7 @@ public partial class MainWindow
                 return;
             }
 
+            group.Clear();
             selectedEdit = null;
             selectedShape = null;
             inlineEditingEdit = null;
@@ -1789,7 +1846,7 @@ public partial class MainWindow
         };
         canvas.PointerMoved += (_, e) =>
         {
-            if (activeEdit == null && activeShape == null)
+            if (!movingGroup && activeEdit == null && activeShape == null)
             {
                 return;
             }
@@ -1798,15 +1855,25 @@ public partial class MainWindow
             var deltaX = (position.X - dragStart.X) / canvasWidth * pageItem.PageWidthPoints;
             var deltaY = (position.Y - dragStart.Y) / canvasHeight * pageItem.PageHeightPoints;
 
+            if (movingGroup)
+            {
+                if (!groupChanged) { PushUndo(); groupChanged = true; }
+                group.Move(deltaX, deltaY, pageItem.PageWidthPoints, pageItem.PageHeightPoints);
+                RefreshOverlays();
+                return;
+            }
             if (isResizing)
             {
-                if (activeShape != null && resizeHandlePosition == "Rotate")
+                if (resizeHandlePosition == "Rotate")
                 {
                     var pointerPdfX = position.X / canvasWidth * pageItem.PageWidthPoints;
                     var pointerPdfY = position.Y / canvasHeight * pageItem.PageHeightPoints;
                     var centerX = startX + startWidth / 2;
                     var centerY = startY + startHeight / 2;
                     var degrees = RotationFromPointer(centerX, centerY, pointerPdfX, pointerPdfY);
+                    if (e.KeyModifiers.HasFlag(KeyModifiers.Shift)) degrees = Math.Round(degrees / 15) * 15;
+                    if (activeEdit != null) { activeEdit.RotationDegrees = degrees; RefreshOverlays(); return; }
+                    if (activeShape == null) return;
                     if (IsLineShape(activeShape))
                     {
                         var length = Math.Sqrt(startWidth * startWidth + startHeight * startHeight);
@@ -1973,8 +2040,10 @@ public partial class MainWindow
 
             RefreshOverlays();
         };
+        canvas.PointerCaptureLost += (_, _) => movingGroup = false;
         canvas.PointerReleased += (_, e) =>
         {
+            movingGroup = false;
             activeEdit = null;
             activeShape = null;
             isResizing = false;
@@ -2295,38 +2364,24 @@ public partial class MainWindow
             }
         };
 
-        var dialog = new Window
+        void CommitPage()
         {
-            Title = $"{pageItem.PageLabel}を編集",
-            Width = 900,
-            Height = 720,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            Background = dialogBackground,
-            Content = new Grid
-            {
-                Margin = new Thickness(20),
-                ColumnDefinitions = new ColumnDefinitions("*,260"),
-                ColumnSpacing = 18,
-                Children =
-                {
-                    previewPanel,
-                    rightPanel
-                }
-            }
-        };
-        dialog.KeyDown += (_, e) =>
-        {
-            if (HandleTextStyleShortcut(e))
-            {
-                return;
-            }
+            texts.RemoveAll(edit => edit.PageNumber == pageItem.PageNumber);
+            texts.AddRange(pageEdits);
+            shapes.RemoveAll(shape => shape.PageNumber == pageItem.PageNumber);
+            shapes.AddRange(pageShapes);
+        }
 
+        Window? dialog = null;
+        void EditorKey(object? sender, KeyEventArgs e)
+        {
+            if (HandleTextStyleShortcut(e)) return;
             if (inlineEditingEdit == null && e.KeyModifiers.HasFlag(KeyModifiers.Control) && e.Key == Key.Z)
             {
                 RestoreUndo();
                 e.Handled = true;
             }
-        };
+        }
 
         async Task OpenColorChooserAsync(string title, TextBox targetBox, Button sourceButton, bool allowNoColor = false)
         {
@@ -2470,7 +2525,7 @@ public partial class MainWindow
                 }
             };
 
-            await chooser.ShowDialog(dialog);
+            await chooser.ShowDialog(embedded == null ? dialog! : owner!);
         }
 
         chooseTextColorButton.Click += async (_, _) =>
@@ -2483,14 +2538,99 @@ public partial class MainWindow
             await OpenColorChooserAsync("境界線の色", shapeStrokeColorBox, chooseShapeStrokeColorButton, allowNoColor: true);
 
         Grid.SetColumn(backgroundColorBox, 1);
+        if (embedded != null)
+        {
+            var host = embedded.Host;
+            var viewport = (ScrollViewer)previewPanel.Children[0];
+            viewport.ClipToBounds = true;
+            previewPanel.ClipToBounds = true;
+            viewport.Content = null;
+            var transform = new LayoutTransformControl { Child = canvas, Margin = new Thickness(30),
+                HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            viewport.Content = transform;
+            var panel = PreviewCard(rightPanel);
+            panel.Width = 282;
+            panel.Padding = new Thickness(10);
+            panel.Margin = new Thickness(8,0,0,0);
+            var content = new DockPanel { ClipToBounds = true };
+            DockPanel.SetDock(panel, Dock.Right);
+            content.Children.Add(panel);
+            content.Children.Add(previewPanel);
+            host.Children.Add(content);
+            content.KeyDown += EditorKey;
+            int angle = -1;
+            void Fit()
+            {
+                if (viewport.Bounds.Width < 80 || viewport.Bounds.Height < 80) return;
+                var w = viewport.Bounds.Width - 64;
+                var h = viewport.Bounds.Height - 64;
+                if (angle % 180 != 0) (w,h) = (h,w);
+                var next = Math.Min(w,h * pageItem.PageWidthPoints / pageItem.PageHeightPoints);
+                if (Math.Abs(next-baseCanvasWidth) < .1) return;
+                baseCanvasWidth = Math.Max(1,next);
+                ResizeCanvas();
+            }
+            viewport.SizeChanged += (_, _) => Fit();
+            embedded.Rotate = degrees => {
+                if (angle == degrees) return;
+                angle = degrees;
+                transform.LayoutTransform = new RotateTransform(angle);
+                Fit();
+            };
+            embedded.Commit = CommitPage;
+            embedded.Inspect = show => {
+                panel.IsVisible = show;
+                if (!show)
+                {
+                    inlineEditingEdit = null;
+                    selectedShape = null;
+                    selectedEdit = null;
+                    group.Clear();
+                    RefreshOverlays();
+                }
+            };
+            embedded.Inspect(embedded.Expanded);
+            doneButton.Click += (_, _) => embedded.Done();
+            settingsPanel.Spacing = 8;
+            settingsPanel.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6,
+                Children = { Label("幅"), widthBox, Label("高さ"), heightBox } });
+            widthBox.Width = heightBox.Width = 68;
+            var copy = PreviewAction("複製");
+            var remove = PreviewAction("削除");
+            copy.Click += (_, _) => {
+                if (selectedEdit is { } text)
+                {
+                    PushUndo();
+                    selectedEdit = CloneTextEdit(text,12);
+                    pageEdits.Add(selectedEdit);
+                    LoadSelectedEdit(selectedEdit);
+                }
+                else if (selectedShape is { } shape)
+                {
+                    PushUndo();
+                    selectedShape = CloneShapeEdit(shape,12);
+                    pageShapes.Add(selectedShape);
+                    LoadSelectedShape(selectedShape);
+                }
+                inlineEditingEdit = null;
+                RefreshOverlays();
+            };
+            remove.Click += (_, _) => { if (selectedEdit != null) DeleteSelectedEdit(); else if (selectedShape != null) DeleteSelectedShape(); };
+            settingsPanel.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { copy, remove } });
+            RefreshOverlays();
+            return;
+        }
+        dialog = new Window {
+            Title = $"{pageItem.PageLabel}を編集", Width = 900, Height = 720,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = dialogBackground,
+            Content = new Grid { Margin = new Thickness(20), ColumnDefinitions = new ColumnDefinitions("*,260"),
+                ColumnSpacing = 18, Children = { previewPanel, rightPanel } }
+        };
+        dialog.KeyDown += EditorKey;
         doneButton.Click += (_, _) => dialog.Close();
         RefreshOverlays();
         await dialog.ShowDialog(owner ?? this);
-
-        texts.RemoveAll(edit => edit.PageNumber == pageItem.PageNumber);
-        texts.AddRange(pageEdits);
-        shapes.RemoveAll(shape => shape.PageNumber == pageItem.PageNumber);
-        shapes.AddRange(pageShapes);
+        CommitPage();
         if (owner == null) SetStatus($"{pageItem.PageLabel}の編集を一時保存しました。全ページの編集後、開始で書き出します。");
     }
 

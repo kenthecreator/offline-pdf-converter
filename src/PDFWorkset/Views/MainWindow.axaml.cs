@@ -1098,7 +1098,7 @@ public partial class MainWindow : Window
         _imagePanel.IsVisible = mode == ConversionMode.ImageToPdf;
         _pdfToolsPanel.IsVisible = mode == ConversionMode.PdfTools;
         _ocrPanel.IsVisible = mode == ConversionMode.Ocr;
-        Required<Grid>("ActionFooter").ColumnDefinitions[1].Width = new GridLength(mode == ConversionMode.Ocr ? 300 : 240);
+        Required<Grid>("ActionFooter").ColumnDefinitions[2].Width = new GridLength(mode == ConversionMode.Ocr ? 300 : 240);
         _directionSelectorHost.IsVisible = mode is ConversionMode.PdfToImage or ConversionMode.ImageToPdf;
         _startOcrButton.IsVisible = mode == ConversionMode.Ocr;
         _startPdfButton.IsVisible = mode == ConversionMode.PdfToImage;
@@ -1785,7 +1785,7 @@ public partial class MainWindow : Window
                 edit.TextColorHex,
                 edit.TextAlignment,
                 edit.IsBold,
-                edit.IsUnderline))
+                edit.IsUnderline, edit.RotationDegrees))
             .ToList();
         var shapes = shapeDrafts
             .Select(shape => new PdfShapeEditItem(
@@ -2820,6 +2820,7 @@ internal sealed class PdfTextEditDraft
     public bool IsBold { get; set; }
 
     public bool IsUnderline { get; set; }
+    public double RotationDegrees { get; set; }
 
     public string DisplayText => string.IsNullOrWhiteSpace(Text) ? "(空のテキスト)" : Text;
 }

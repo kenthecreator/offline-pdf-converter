@@ -316,7 +316,7 @@ public sealed class PdfDocumentService : IPdfDocumentService
 
         foreach (var edit in request.Edits)
         {
-            if (!new[] { edit.X, edit.Y, edit.Width, edit.Height, edit.FontSize }.All(double.IsFinite))
+            if (!new[] { edit.X, edit.Y, edit.Width, edit.Height, edit.FontSize, edit.RotationDegrees }.All(double.IsFinite))
                 throw new ArgumentException("文字の位置・幅・高さ・サイズは有限の数字で指定してください。");
             if (edit.PageNumber <= 0)
             {
@@ -397,6 +397,15 @@ public sealed class PdfDocumentService : IPdfDocumentService
 
                 foreach (var edit in pageEdits)
                 {
+                    var savedText = graphics.Save();
+                    if (edit.RotationDegrees != 0)
+                    {
+                        var cx = edit.X + edit.Width / 2;
+                        var cy = edit.Y + edit.Height / 2;
+                        graphics.TranslateTransform(cx, cy);
+                        graphics.RotateTransform(edit.RotationDegrees);
+                        graphics.TranslateTransform(-cx, -cy);
+                    }
                     if (edit.AddWhiteBox && !IsNoColor(edit.BackgroundColorHex))
                     {
                         graphics.DrawRectangle(
@@ -436,6 +445,7 @@ public sealed class PdfDocumentService : IPdfDocumentService
                             new XRect(edit.X, edit.Y, edit.Width, edit.Height),
                             edit.TextAlignment);
                     }
+                    graphics.Restore(savedText);
                 }
             }
 
