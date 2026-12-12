@@ -30,7 +30,7 @@ jobs:
       - name: Verify Windows standalone OCR
         if: runner.os == 'Windows'
         shell: pwsh
-        run: ./scripts/verify-windows-single-exe.ps1 -ExePath 'dist/paddle-edition/windows-x64/PDF Workset (v6.0).exe'
+        run: ./scripts/verify-windows-single-exe.ps1 -ExePath 'dist/paddle-edition/windows-x64/PDF Workset v6.0.exe'
       - uses: actions/upload-artifact@v4
         with:
           name: PDF-Workset-v6.0-${{ matrix.target }}

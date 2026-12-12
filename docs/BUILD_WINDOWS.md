@@ -6,7 +6,7 @@ Windows x64上で.NET 8 SDK、Visual Studioのx64再頒布ランタイム、Pyth
 python scripts/build-paddle-edition.py --target windows
 ```
 
-出力は `dist/paddle-edition/PDF Workset (v6.0)-Windows-x64.zip` です。配布ZIPと検証の流れは [配布手順](DISTRIBUTION.md) を参照してください。
+出力は `dist/paddle-edition/PDF Workset v6.0-Windows-x64.zip` です。配布ZIPと検証の流れは [配布手順](DISTRIBUTION.md) を参照してください。
 
 ## v5.0のビルド履歴
 

@@ -14,7 +14,7 @@ permissions:
 
 concurrency:
   group: release-v6.0-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -30,7 +30,7 @@ jobs:
             target: mac
     runs-on: ${{ matrix.os }}
     env:
-      PACKAGE_TITLE: PDF Workset (v6.0)
+      PACKAGE_TITLE: PDF Workset v6.0
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -119,7 +119,7 @@ jobs:
           $archive = @(Get-ChildItem candidate -Recurse -Filter '*.zip')
           if ($archive.Count -ne 1) { throw 'Expected one Windows release archive.' }
           Expand-Archive -LiteralPath $archive[0].FullName -DestinationPath isolated
-          $exe = 'isolated/PDF Workset (v6.0).exe'
+          $exe = 'isolated/PDF Workset v6.0.exe'
           ./scripts/verify-windows-single-exe.ps1 -ExePath $exe -BlockNetwork -ReportPath reports/windows2025-features.json
           ./scripts/verify-windows-single-exe.ps1 -ExePath $exe -BlockNetwork -VerifyGui -ReportPath reports/windows2025-gui.json
       - uses: actions/upload-artifact@v4
@@ -151,8 +151,8 @@ jobs:
           python scripts/verify-v6.0-release.py --archives candidate
           mkdir release-assets
           for target in Windows-x64 macOS-arm64; do
-            source=$(find candidate -type f -name "PDF Workset (v6.0)-$target.zip")
-            name="PDF.Workset.v6.0.-$target.zip"
+            source=$(find candidate -type f -name "PDF Workset v6.0-$target.zip")
+            name="PDF.Workset.v6.0-$target.zip"
             cp "$source" "release-assets/$name"
             (cd release-assets && sha256sum "$name" > "$name.sha256.txt")
           done
@@ -167,4 +167,4 @@ jobs:
             exit 1
           fi
           gh release create v6.0-workset release-assets/* --target "$GITHUB_SHA" --draft \
-            --title 'PDF Workset (v6.0)' --notes-file docs/RELEASE_DETAILS_v6.0.0.md
+            --title 'PDF Workset v6.0' --notes-file docs/RELEASE_DETAILS_v6.0.0.md

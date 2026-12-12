@@ -39,7 +39,7 @@ public sealed class ImageToPdfService : IImageToPdfService
 
         using var document = new PdfDocument();
         document.Info.Title = Path.GetFileNameWithoutExtension(outputPdfPath);
-        document.Info.Creator = "PDF Workset";
+        document.Info.Creator = AppIdentity.WindowTitle;
 
         for (var i = 0; i < request.ImageFiles.Count; i++)
         {

@@ -6,7 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>PDFWorkset</AssemblyName>
     <RootNamespace>PDFWorkset</RootNamespace>
-    <Product>PDF Workset (v6.0)</Product>
+    <Product>PDF Workset v6.0</Product>
     <Version>6.0.0</Version>
     <AssemblyVersion>6.0.0.0</AssemblyVersion>
     <FileVersion>6.0.0.0</FileVersion>

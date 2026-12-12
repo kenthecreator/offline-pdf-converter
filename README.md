@@ -1,4 +1,4 @@
-# PDF Workset (v6.0)
+# PDF Workset v6.0
 
 完全オフライン動作を前提にした、Windows x64／macOS Apple Silicon向けのPDF・画像変換とPDF編集のデスクトップアプリです。[公式ダウンロードページ](https://kenthecreator.github.io/pdf-workset/)から配布ZIPを取得できます。
 

@@ -72,7 +72,7 @@ public sealed class PdfDocumentService : IPdfDocumentService
 
         using var output = new PdfDocument();
         output.Info.Title = Path.GetFileNameWithoutExtension(outputPath);
-        output.Info.Creator = "PDF Workset";
+        output.Info.Creator = AppIdentity.WindowTitle;
 
         var totalPages = request.PdfFiles.Sum(path => GetPageCount(path, GetPassword(request.Passwords, path)));
         var completed = 0;
@@ -133,7 +133,7 @@ public sealed class PdfDocumentService : IPdfDocumentService
                         cancellationToken.ThrowIfCancellationRequested();
                         using var output = new PdfDocument();
                         output.Info.Title = $"{baseName}_page{pageIndex + 1}";
-                        output.Info.Creator = "PDF Workset";
+                        output.Info.Creator = AppIdentity.WindowTitle;
                         output.AddPage(input.Pages[pageIndex]);
 
                         var pageNumber = (pageIndex + 1).ToString($"D{digits}");
@@ -210,7 +210,7 @@ public sealed class PdfDocumentService : IPdfDocumentService
 
         using var output = new PdfDocument();
         output.Info.Title = Path.GetFileNameWithoutExtension(outputPath);
-        output.Info.Creator = "PDF Workset";
+        output.Info.Creator = AppIdentity.WindowTitle;
 
         var completed = 0;
         for (var pageIndex = 0; pageIndex < input.PageCount; pageIndex++)
@@ -269,7 +269,7 @@ public sealed class PdfDocumentService : IPdfDocumentService
 
         using var output = new PdfDocument();
         output.Info.Title = Path.GetFileNameWithoutExtension(outputPath);
-        output.Info.Creator = "PDF Workset";
+        output.Info.Creator = AppIdentity.WindowTitle;
 
         var completed = 0;
         foreach (var pageNumber in pagesToExtract)
@@ -373,7 +373,7 @@ public sealed class PdfDocumentService : IPdfDocumentService
         }
 
         document.Info.Title = Path.GetFileNameWithoutExtension(outputPath);
-        document.Info.Creator = "PDF Workset";
+        document.Info.Creator = AppIdentity.WindowTitle;
 
         for (var pageIndex = 0; pageIndex < document.PageCount; pageIndex++)
         {

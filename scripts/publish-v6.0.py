@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 REPO = "kenthecreator/pdf-workset"
 TAG = "v6.0-workset"
-TITLE = "PDF Workset (v6.0)"
+TITLE = "PDF Workset v6.0"
 PAGES_FILES = ("app-icon-v6.0.png", "index.html")
 PLATFORMS = ("Windows-x64", "macOS-arm64")
 REPORTS = ("macos-features", "macos-gui", "windows2022-features", "windows2022-gui",
@@ -26,7 +26,7 @@ def api(path, *args, data=None):
 
 def fetch_assets(release, directory):
     assets = {a["name"]: a for a in release["assets"] if a["state"] == "uploaded"}
-    archives = [f"PDF.Workset.v6.0.-{target}.zip" for target in PLATFORMS]
+    archives = [f"PDF.Workset.v6.0-{target}.zip" for target in PLATFORMS]
     checksums = [name + ".sha256.txt" for name in archives]
     reports = [f"verification-{name}.json" for name in REPORTS]
     required = set(archives + checksums + reports)

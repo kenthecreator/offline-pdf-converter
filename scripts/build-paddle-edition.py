@@ -13,7 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ARTIFACTS = ROOT / 'artifacts/paddle-edition'
 DIST = ROOT / 'dist/paddle-edition'
-TITLE = 'PDF Workset (v6.0)'
+TITLE = 'PDF Workset v6.0'
 
 def write_icns(icons, destination):
     # Store each PNG in its standard ICNS element so packaging also works without iconutil.
