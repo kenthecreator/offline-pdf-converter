@@ -11,7 +11,7 @@ New-Item -ItemType Directory $testDirectory | Out-Null
 $rules = @()
 $profiles = @()
 try {
-  # Verify the actual distribution filename, including spaces and parentheses.
+  # Verify the actual distribution filename, including spaces and the version.
   $testName = [IO.Path]::GetFileName($source)
   $isolatedExe = Join-Path $testDirectory $testName
   Copy-Item $source $isolatedExe

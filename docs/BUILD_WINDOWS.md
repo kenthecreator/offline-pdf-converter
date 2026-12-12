@@ -1,4 +1,4 @@
-# v6.0 Windows単体exeの作成
+# PDF Workset v6.0 Windows単体exeの作成
 
 Windows x64上で.NET 8 SDK、Visual Studioのx64再頒布ランタイム、Pythonを使います。配布する単体exeには.NETとOCRエンジンを同梱します。
 
