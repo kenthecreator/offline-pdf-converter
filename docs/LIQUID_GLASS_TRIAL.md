@@ -6,13 +6,13 @@
 
 PDF から画像に変換するときの解像度バーでは、土台、選択済みの範囲、つまみに進捗バーと同じ光学シェーダーを使う。目盛り、200／300／600 dpi のラベル、入力処理、移動と幅のアニメーションは既存の部品を使う。
 
-Mac Apple Silicon 用の更新版は `dist/glass-test/Offline PDF Converter (v4.4) Glass Test 5.app`。既定オンと強制フォールバックの GUI 検証各11項目、オフライン自己検証15項目が通過。実ウィンドウでクリックの200 dpi、ドラッグの600 dpi、左矢印の300 dpiを確認した。Light／Dark の画面と検証ログは `artifacts/liquid-glass-verification/dpi-glass/`。Windows 実行は未検証。
+Mac Apple Silicon 用の更新版は `dist/glass-test/PDF Workset (v4.4) Glass Test 5.app`。既定オンと強制フォールバックの GUI 検証各11項目、オフライン自己検証15項目が通過。実ウィンドウでクリックの200 dpi、ドラッグの600 dpi、左矢印の300 dpiを確認した。Light／Dark の画面と検証ログは `artifacts/liquid-glass-verification/dpi-glass/`。Windows 実行は未検証。
 
 ## 下部の進捗バー
 
 下部の進捗バーでは、トラックと進捗を示す塗りに、操作ボタンと同じ光学シェーダーで縁の屈折・反射を描く。描画層は既存の Fluent テンプレートのトラックとインジケーターに挿入する。表示幅、進捗値、クリップ、処理中の更新は既存の ProgressBar が担当する。
 
-Finder 起動用の更新版は `dist/glass-test/Offline PDF Converter (v4.4) Glass Test 4.app`。比較画像とログは `artifacts/liquid-glass-verification/progress-glass/`。
+Finder 起動用の更新版は `dist/glass-test/PDF Workset (v4.4) Glass Test 4.app`。比較画像とログは `artifacts/liquid-glass-verification/progress-glass/`。
 
 Mac Apple Silicon で既定オンと強制フォールバックの GUI 検証各10項目、オフライン自己検証15項目が通過。進捗0%・42%・100%に対応するインジケーター幅を確認し、42%の状態を Light／Dark で撮影した。Windows 実行は未検証。
 
@@ -20,7 +20,7 @@ Mac Apple Silicon で既定オンと強制フォールバックの GUI 検証各
 
 「追加」「削除」「すべて削除」「上へ」「下へ」「選択」などのラベル付き操作ボタンをピル型にそろえた。選択ピルと同じ SkSL を共有し、縁に屈折、明暗、反射を描く。通常の操作ボタンではラベルのある中央を透過させ、既存の塗り、ラベル、押下・無効状態を組み合わせて描画する。屈折の入力は既存の塗りと周囲の背景色。
 
-Mac Apple Silicon 用の更新版は `dist/glass-test/Offline PDF Converter (v4.4) Glass Test 3.app`。Finder から起動すると有効になる。比較画像と検証ログは `artifacts/liquid-glass-verification/unified-pill/`。
+Mac Apple Silicon 用の更新版は `dist/glass-test/PDF Workset (v4.4) Glass Test 3.app`。Finder から起動すると有効になる。比較画像と検証ログは `artifacts/liquid-glass-verification/unified-pill/`。
 
 GUI 検証で指定の6ボタンすべての Skia 描画を確認した。既定オンの GUI 9項目、通信遮断下のオフライン自己検証15項目、シェーダーのコンパイル失敗を模擬した GUI 9項目が通過。実ウィンドウで Light／Dark を切り替えて撮影した。Windows での実行は未検証。
 
@@ -30,7 +30,7 @@ GUI 検証で指定の6ボタンすべての Skia 描画を確認した。既定
 
 ライトモードは明るい面でも縁が読めるよう、外側の暗い細線と内側の白い反射に明確な差を付けた。セレクターのピルは元の背景をより強く透かし、屈折量と縁の反射・影を調整した。描画に使う背景は既存の配色と形状。
 
-Mac の Finder 起動用テスト版は `dist/glass-test/Offline PDF Converter (v4.4) Glass Test 2.app`。このアプリは引数なしでガラス表現が有効になる。通常のソースビルドは既定オフ。比較画像と検証ログは `artifacts/liquid-glass-verification/all-buttons/`。
+Mac の Finder 起動用テスト版は `dist/glass-test/PDF Workset (v4.4) Glass Test 2.app`。このアプリは引数なしでガラス表現が有効になる。通常のソースビルドは既定オフ。比較画像と検証ログは `artifacts/liquid-glass-verification/all-buttons/`。
 
 Mac Apple Silicon の配布形態で署名、既定オンの GUI 9項目とオフライン自己検証15項目、強制フォールバックの GUI 9項目が通過。GUI 検証では四角いドロップダウンと OCR プレビューのボタンの適用も確認した。起動引数なしのアプリで Light／Dark を切り替え、実画面を保存した。Windows 実行は未検証。
 
@@ -38,7 +38,7 @@ Mac Apple Silicon の配布形態で署名、既定オンの GUI 9項目とオ�
 
 モード、テーマ、変換方向、PDF プレビュー、OCR プレビューの5つのセレクターでは、選択ピルの縁を通して元のトラックが屈折する。通常の横長ピル型ボタンでは、既存の塗りと内容に沿って無彩色の内縁反射と影を描く。メイン画面と別ウィンドウにある「開始」「追加」「完了」などが対象。形状は描画時に幅・高さと角丸半径で判定する。サムネイルや四角いボタンは既存の描画を使う。
 
-試験版は `dist/paddle-edition/Offline PDF Converter (v4.4)-macOS-arm64.zip`。展開したアプリの実行ファイルに `--trial-liquid-glass` を渡す。引数なしで既定表示、`--trial-liquid-glass=simulate-failure` で従来表示への復帰を試せる。検証画像とログの保存先は `artifacts/liquid-glass-verification/pill-controls/verified/`。
+試験版は `dist/paddle-edition/PDF Workset (v4.4)-macOS-arm64.zip`。展開したアプリの実行ファイルに `--trial-liquid-glass` を渡す。引数なしで既定表示、`--trial-liquid-glass=simulate-failure` で従来表示への復帰を試せる。検証画像とログの保存先は `artifacts/liquid-glass-verification/pill-controls/verified/`。
 
 Mac Apple Silicon で ZIP 展開後の署名を検証した。通信を遮断した状態で、オン・オフ・強制フォールバックの GUI 検証各9項目とオフライン自己検証各15項目が通過。GUI 検証で5つのセレクター、「開始」、編集画面の「完了」の適用状態を調べ、変換・編集・OCR の操作を実行した。実画面で Light／Dark、モード切り替え、領域外でのドラッグ解除、キー操作、リサイズを確認した。両 RID の依存関係は元の v4.4 と一致。Windows x64 での発行・実行と、今回の対象拡張後の GPU 負荷は未確認。
 
@@ -94,9 +94,9 @@ Mac 実機でオンとオフを各3回計測した。ネイティブ資産は毎
 Mac の試験 ZIP を基準版と別の場所に展開する。展開先で次を実行する。
 
 ```sh
-app="./Offline PDF Converter (v4.4).app"
+app="./PDF Workset (v4.4).app"
 codesign --verify --deep --strict "$app"
-exe="$app/Contents/MacOS/OfflinePDFConverter.PaddleEdition"
+exe="$app/Contents/MacOS/PDFWorkset.PaddleEdition"
 "$exe" --trial-liquid-glass
 "$exe" --trial-liquid-glass=simulate-failure
 ```
@@ -108,7 +108,7 @@ exe="$app/Contents/MacOS/OfflinePDFConverter.PaddleEdition"
 ```powershell
 python scripts/build-paddle-edition.py --target windows
 $publish = 'artifacts/paddle-edition/publish-windows'
-$exe = "$publish/OfflinePDFConverter.PaddleEdition.exe"
+$exe = "$publish/PDFWorkset.PaddleEdition.exe"
 python scripts/verify-published-exe.py $publish
 pwsh -File scripts/verify-windows-single-exe.ps1 -ExePath $exe -BlockNetwork -ReportPath artifacts/windows-offline.json
 pwsh -File scripts/verify-windows-single-exe.ps1 -ExePath $exe -BlockNetwork -VerifyGui -ReportPath artifacts/windows-gui.json
@@ -144,7 +144,7 @@ Apple M3（8 GB）、macOS 27.2.1（26B131）、外部ディスプレイ 1920 ×
 | 装飾の範囲 | 実ウィンドウの Light／Dark／450 × 350 のヘッダー比較で、オフと強制フォールバックは基準版と画素単位で一致。オンの差分は選択ピル内。Dark の GUI 自己検証画像でも同じ結果。 |
 | 配布アプリの起動 | ZIP 展開後の `.app` を LaunchServices 経由で起動し、通常のウィンドウが開くことを確認。 |
 | 回帰スイート | 両版で RegressionTests 47件、SearchablePdfTests 8件、PaddleEditionTests 8件、SmallTextOcrTests 4件が通過。旧回帰スイートの明示的な外部 OCR ケースと SmallTextOcrTests の任意のユーザー提供文書は対象外。合成文書の PaddleOCR／Tesseract 認識結果はそれぞれ27回すべてで両版が一致。 |
-| 実ウィンドウの入力と伸縮 | モードの連続クリック、領域外でのドラッグ解除、再フォーカス後の右矢印を確認。既存の `OFFLINE_PDF_CONVERTER_REDUCE_MOTION=1` を使った起動でも3モードを切り替え、340 × 332 に縮小、1480 × 850 に拡大し、元のサイズへ復元した。 |
+| 実ウィンドウの入力と伸縮 | モードの連続クリック、領域外でのドラッグ解除、再フォーカス後の右矢印を確認。既存の `PDF_WORKSET_REDUCE_MOTION=1` を使った起動でも3モードを切り替え、340 × 332 に縮小、1480 × 850 に拡大し、元のサイズへ復元した。 |
 | 未実施の操作確認 | Retina・モニター間移動、OS テーマのライブ変更、VoiceOver と Tab 順序の全体確認、文書のドラッグ＆ドロップ、ファイルダイアログの手動確認、OS の全画面化。 |
 
 ## macOS の負荷

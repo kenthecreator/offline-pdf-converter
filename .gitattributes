@@ -1,6 +1,6 @@
 # OCR resources are byte-verified; never translate their line endings on checkout.
-src/OfflinePDFConverter/ocr/paddle/** -text
+src/PDFWorkset/ocr/paddle/** -text
 
-src/OfflinePDFConverter/Assets/Fonts/*.ttf -text
-src/OfflinePDFConverter/Assets/Fonts/OFL.txt -text
-src/OfflinePDFConverter/Assets/Fonts/OFL-NotoSansJP.txt -text
+src/PDFWorkset/Assets/Fonts/*.ttf -text
+src/PDFWorkset/Assets/Fonts/OFL.txt -text
+src/PDFWorkset/Assets/Fonts/OFL-NotoSansJP.txt -text

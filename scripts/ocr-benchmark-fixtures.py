@@ -62,7 +62,7 @@ add('vertical', ['日本語の縦書き資料を確認します', '文字認識�
                  '東京都千代田区丸の内一丁目', '認識した結果は原本と照合します', '同名の資料には連番を付けて保存'], vertical=True)
 add('two_columns', ['左の段落を先に読みます', '日本語の文書を保存します', '文字と数字を確認します', '担当者は佐藤健一です',
                     '右の段落を次に読みます', '外部への送信は行いません', '処理が終われば保存します', '受付番号は１２３４です'], columns=True)
-add('english', ['Offline PDF Converter OCR benchmark', 'This document tests text recognition accuracy.',
+add('english', ['PDF Workset OCR benchmark', 'This document tests text recognition accuracy.',
                 'Invoice AB-12345 dated 2026-09-30.', 'Subtotal 12,800 / Tax 1,280 / Total 14,080.',
                 'Save completed files without replacing existing files.'])
 add('blank', [])

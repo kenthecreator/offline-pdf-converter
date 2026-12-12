@@ -1,4 +1,4 @@
-# Offline PDF Converter 安全性確認メモ
+# PDF Workset 安全性確認メモ
 
 作成日: 2026-05-24
 更新日: 2026-06-06
@@ -7,7 +7,7 @@
 
 ```text
 公式ダウンロードページ掲載版 v2.2.0
-Offline PDF Converter-v2.2.0-Windows-x64.zip
+PDF Workset-v2.2.0-Windows-x64.zip
 ```
 
 ファイル種別:
@@ -91,7 +91,7 @@ SHA-256:
 
 ## 推奨する確認手順
 
-1. 公式ダウンロードページのZIPまたは `Offline PDF Converter.exe` のSHA-256を公開値と照合する。
+1. 公式ダウンロードページのZIPまたは `PDF Workset.exe` のSHA-256を公開値と照合する。
 2. Windows上でMicrosoft Defenderのファイルスキャンを実行する。
 3. 必要に応じてウイルス対策ソフトやEDRで検査する。
 4. 必要に応じてソースコード、ライセンス表、SHA-256を確認する。
@@ -100,9 +100,9 @@ SHA-256:
 ## 配布対象
 
 ```text
-Offline PDF Converter-v2.2.0-Windows-x64.zip
-  Offline PDF Converter/
-  Offline PDF Converter.exe
+PDF Workset-v2.2.0-Windows-x64.zip
+  PDF Workset/
+  PDF Workset.exe
   README.md
   MANUAL.md
   THIRD_PARTY_LICENSES.md

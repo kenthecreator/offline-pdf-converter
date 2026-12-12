@@ -3,9 +3,9 @@ import PDFKit
 import UniformTypeIdentifiers
 
 #if UNIFIED
-let title = "Offline PDF Converter (v6.0)"
+let title = "PDF Workset (v6.0)"
 #else
-let title = "Offline PDF Converter (v6.0 Preview)"
+let title = "PDF Workset (v6.0 Preview)"
 #endif
 
 final class PageView: PDFView {
@@ -77,7 +77,7 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableVi
     var built = false
     var mouseMonitor: Any?
     let thumbnails = NSCache<PDFPage, NSImage>()
-    let dragType = NSPasteboard.PasteboardType("com.offlinepdfconverter.v6.page")
+    let dragType = NSPasteboard.PasteboardType("com.pdfworkset.v6.page")
     struct Edit {
         let undo: () -> Void
         let redo: () -> Void
@@ -785,7 +785,7 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableVi
 
     func verify(_ folder: URL) throws {
         func check(_ ok: Bool, _ label: String) throws {
-            if !ok { throw NSError(domain: "OPC Verification", code: 1, userInfo: [NSLocalizedDescriptionKey: label]) }
+            if !ok { throw NSError(domain: "PDF Workset Verification", code: 1, userInfo: [NSLocalizedDescriptionKey: label]) }
         }
         for style in [MarkStyle(text: "文字", family: "Hiragino Mincho ProN", bold: true, underline: true),
                       MarkStyle(background: .orange, shape: .rounded)] {
@@ -807,7 +807,7 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableVi
             let image = NSImage(size: CGSize(width: 430 + 65 * index, height: 650), flipped: false) { rect in
                 NSColor.white.setFill()
                 rect.fill()
-                ("OPC Preview — Page \(index + 1)" as NSString).draw(at: CGPoint(x: 40, y: 540), withAttributes: [
+                ("PDF Workset Preview — Page \(index + 1)" as NSString).draw(at: CGPoint(x: 40, y: 540), withAttributes: [
                     .font: NSFont.boldSystemFont(ofSize: 24), .foregroundColor: NSColor.black
                 ])
                 return true
@@ -851,10 +851,10 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableVi
             try check(page.annotations.count == 4, "Undo shape")
             redoEdit()
         }
-        document?.documentAttributes = [PDFDocumentAttribute.titleAttribute: "検証タイトル", PDFDocumentAttribute.authorAttribute: "OPC"]
+        document?.documentAttributes = [PDFDocumentAttribute.titleAttribute: "検証タイトル", PDFDocumentAttribute.authorAttribute: "PDF Workset"]
         try storeDraft(in: folder)
         try storeDraft(in: folder)
-        let drafts = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil).filter { $0.pathExtension == "opcdraft" }
+        let drafts = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil).filter { $0.pathExtension == "pwdraft" }
         try check(drafts.count == 1, "Draft overwrite")
         try restoreDraft(drafts[0])
         try check(pdf.marks.count == 5 && index == 2, "Editable draft recovery")
@@ -862,7 +862,7 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableVi
         try write(extracted, true)
         let reopened = PDFDocument(url: output)
         try check(reopened?.documentAttributes?[PDFDocumentAttribute.titleAttribute] as? String == "検証タイトル", "Saved title")
-        try check(PDFDocument(url: extracted)?.documentAttributes?[PDFDocumentAttribute.authorAttribute] as? String == "OPC", "Extracted author")
+        try check(PDFDocument(url: extracted)?.documentAttributes?[PDFDocumentAttribute.authorAttribute] as? String == "PDF Workset", "Extracted author")
         try check(reopened?.pageCount == 3 && reopened?.page(at: 2)?.rotation == 90, "Reopen edited file")
         try check(reopened?.page(at: 2)?.annotations.contains(where: { $0.contents == "確認済み" }) == true, "Saved Japanese text")
         try check(reopened?.page(at: 2)?.annotations.count == 5, "Saved shapes")
@@ -874,7 +874,7 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableVi
 #if UNIFIED
 private var integratedEditor: Editor?
 
-@_cdecl("opc_show")
+@_cdecl("pdfworkset_show")
 public func showEditor(_ path: UnsafePointer<CChar>?, _ home: @escaping @convention(c) () -> Void) {
     let editor = integratedEditor ?? Editor()
     integratedEditor = editor
@@ -889,7 +889,7 @@ public func showEditor(_ path: UnsafePointer<CChar>?, _ home: @escaping @convent
     }
 }
 
-@_cdecl("opc_can_close")
+@_cdecl("pdfworkset_can_close")
 public func canCloseEditor() -> Int32 {
     (integratedEditor?.confirmDiscard() ?? true) ? 1 : 0
 }

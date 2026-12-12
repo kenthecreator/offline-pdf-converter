@@ -6,7 +6,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $source = (Resolve-Path $ExePath).Path
-$testDirectory = Join-Path $env:TEMP ("OfflinePDFConverter-clean-" + [Guid]::NewGuid().ToString('N'))
+$testDirectory = Join-Path $env:TEMP ("PDFWorkset-clean-" + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory $testDirectory | Out-Null
 $rules = @()
 $profiles = @()
@@ -24,7 +24,7 @@ try {
     Set-NetFirewallProfile -Profile Domain,Private,Public -Enabled True
     if (@(Get-NetFirewallProfile -PolicyStore ActiveStore | Where-Object { $_.Enabled -ne 'True' }).Count) { throw 'Firewall profiles are not all enabled.' }
     foreach ($direction in @('Inbound', 'Outbound')) {
-      $name = 'OfflinePDFConverter-test-' + [Guid]::NewGuid().ToString('N')
+      $name = 'PDFWorkset-test-' + [Guid]::NewGuid().ToString('N')
       $program = [IO.Path]::GetFullPath($isolatedExe)
       New-NetFirewallRule -DisplayName $name -Direction $direction -Action Block -Program $program -Enabled True -Profile Any | Out-Null
       $rules += $name

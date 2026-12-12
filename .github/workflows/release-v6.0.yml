@@ -1,7 +1,7 @@
 name: Verify and prepare v6.0
 on:
   push:
-    branches: [codex/release-v6.0]
+    branches: [codex/pdf-workset-v6]
   workflow_dispatch:
     inputs:
       prepare_draft:
@@ -30,7 +30,7 @@ jobs:
             target: mac
     runs-on: ${{ matrix.os }}
     env:
-      PACKAGE_TITLE: Offline PDF Converter (v6.0)
+      PACKAGE_TITLE: PDF Workset (v6.0)
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -72,19 +72,19 @@ jobs:
           ditto -x -k "dist/paddle-edition/$PACKAGE_TITLE-macOS-arm64.zip" isolated
           app="isolated/$PACKAGE_TITLE.app"
           codesign --verify --deep --strict "$app"
-          exe="$app/Contents/MacOS/OfflinePDFConverter.PaddleEdition"
-          mkdir -p "$RUNNER_TEMP/opc-work"
-          "$exe" --verify-work save "$RUNNER_TEMP/opc-work"
-          "$exe" --verify-work restore "$RUNNER_TEMP/opc-work"
-          PATH=/usr/bin:/bin DOTNET_BUNDLE_EXTRACT_BASE_DIR="$RUNNER_TEMP/opc-offline" "$exe" --verify-offline reports/macos-features.json
-          PATH=/usr/bin:/bin DOTNET_BUNDLE_EXTRACT_BASE_DIR="$RUNNER_TEMP/opc-gui" "$exe" --verify-gui reports/macos-gui.json
+          exe="$app/Contents/MacOS/PDFWorkset.PaddleEdition"
+          mkdir -p "$RUNNER_TEMP/pdfworkset-work"
+          "$exe" --verify-work save "$RUNNER_TEMP/pdfworkset-work"
+          "$exe" --verify-work restore "$RUNNER_TEMP/pdfworkset-work"
+          PATH=/usr/bin:/bin DOTNET_BUNDLE_EXTRACT_BASE_DIR="$RUNNER_TEMP/pdfworkset-offline" "$exe" --verify-offline reports/macos-features.json
+          PATH=/usr/bin:/bin DOTNET_BUNDLE_EXTRACT_BASE_DIR="$RUNNER_TEMP/pdfworkset-gui" "$exe" --verify-gui reports/macos-gui.json
       - name: Test exact Windows ZIP with network blocked
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           Expand-Archive -LiteralPath "dist/paddle-edition/${env:PACKAGE_TITLE}-Windows-x64.zip" -DestinationPath isolated
           $exe = "isolated/$env:PACKAGE_TITLE.exe"
-          $work = New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/opc-work"
+          $work = New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/pdfworkset-work"
           foreach ($step in 'save','restore') {
             $result = Start-Process -FilePath $exe -ArgumentList "--verify-work $step `"$work`"" -Wait -PassThru
             if ($result.ExitCode -ne 0) { throw "Workspace verification failed" }
@@ -119,7 +119,7 @@ jobs:
           $archive = @(Get-ChildItem candidate -Recurse -Filter '*.zip')
           if ($archive.Count -ne 1) { throw 'Expected one Windows release archive.' }
           Expand-Archive -LiteralPath $archive[0].FullName -DestinationPath isolated
-          $exe = 'isolated/Offline PDF Converter (v6.0).exe'
+          $exe = 'isolated/PDF Workset (v6.0).exe'
           ./scripts/verify-windows-single-exe.ps1 -ExePath $exe -BlockNetwork -ReportPath reports/windows2025-features.json
           ./scripts/verify-windows-single-exe.ps1 -ExePath $exe -BlockNetwork -VerifyGui -ReportPath reports/windows2025-gui.json
       - uses: actions/upload-artifact@v4
@@ -130,7 +130,7 @@ jobs:
 
   draft:
     if: |
-      (github.ref == 'refs/heads/codex/release-v6.0' && github.event_name == 'push') ||
+      (github.ref == 'refs/heads/codex/pdf-workset-v6' && github.event_name == 'push') ||
       (github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.prepare_draft)
     needs: [build, windows-2025]
     runs-on: ubuntu-latest
@@ -151,8 +151,8 @@ jobs:
           python scripts/verify-v6.0-release.py --archives candidate
           mkdir release-assets
           for target in Windows-x64 macOS-arm64; do
-            source=$(find candidate -type f -name "Offline PDF Converter (v6.0)-$target.zip")
-            name="Offline.PDF.Converter.v6.0.-$target.zip"
+            source=$(find candidate -type f -name "PDF Workset (v6.0)-$target.zip")
+            name="PDF.Workset.v6.0.-$target.zip"
             cp "$source" "release-assets/$name"
             (cd release-assets && sha256sum "$name" > "$name.sha256.txt")
           done
@@ -161,10 +161,10 @@ jobs:
             test -f "$source"
             cp "$source" "release-assets/verification-$report.json"
           done
-          if gh release view v6.0.0 >/dev/null 2>&1 ||
-             gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v6.0.0" >/dev/null 2>&1; then
-            echo 'v6.0.0 exists; refusing to replace it.' >&2
+          if gh release view v6.0-workset >/dev/null 2>&1 ||
+             gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v6.0-workset" >/dev/null 2>&1; then
+            echo 'v6.0-workset exists; refusing to replace it.' >&2
             exit 1
           fi
-          gh release create v6.0.0 release-assets/* --target "$GITHUB_SHA" --draft \
-            --title 'Offline PDF Converter (v6.0)' --notes-file docs/RELEASE_DETAILS_v6.0.0.md
+          gh release create v6.0-workset release-assets/* --target "$GITHUB_SHA" --draft \
+            --title 'PDF Workset (v6.0)' --notes-file docs/RELEASE_DETAILS_v6.0.0.md

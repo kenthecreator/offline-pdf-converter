@@ -50,16 +50,16 @@ jobs:
       - name: Shipped Windows exe, fresh extraction, all features, blocked communication
         if: runner.os == 'Windows'
         shell: pwsh
-        run: ./scripts/verify-windows-single-exe.ps1 -ExePath 'dist/paddle-edition/windows-x64/Offline PDF Converter (v5.0).exe' -BlockNetwork -ReportPath artifacts/windows-features.json
+        run: ./scripts/verify-windows-single-exe.ps1 -ExePath 'dist/paddle-edition/windows-x64/PDF Workset (v5.0).exe' -BlockNetwork -ReportPath artifacts/windows-features.json
       - name: Shipped Windows exe, real windows and controls, blocked communication
         if: runner.os == 'Windows'
         shell: pwsh
-        run: ./scripts/verify-windows-single-exe.ps1 -ExePath 'dist/paddle-edition/windows-x64/Offline PDF Converter (v5.0).exe' -BlockNetwork -VerifyGui -ReportPath artifacts/windows-gui.json
+        run: ./scripts/verify-windows-single-exe.ps1 -ExePath 'dist/paddle-edition/windows-x64/PDF Workset (v5.0).exe' -BlockNetwork -VerifyGui -ReportPath artifacts/windows-gui.json
       - name: Verify shipped macOS app
         if: runner.os == 'macOS'
         shell: bash
         run: |
-          "dist/paddle-edition/macos-arm64/Offline PDF Converter (v5.0).app/Contents/MacOS/OfflinePDFConverter.PaddleEdition" --verify-offline artifacts/macos-features.json
+          "dist/paddle-edition/macos-arm64/PDF Workset (v5.0).app/Contents/MacOS/PDFWorkset.PaddleEdition" --verify-offline artifacts/macos-features.json
           python -c 'import json; assert json.load(open("artifacts/macos-features.json"))["passed"]'
       - uses: actions/upload-artifact@v4
         with:
@@ -89,10 +89,10 @@ jobs:
           Expand-Archive $archive[0].FullName isolated
       - name: Feature tests on the identical exe on Windows Server 2025
         shell: pwsh
-        run: ./scripts/verify-windows-single-exe.ps1 -ExePath 'isolated/Offline PDF Converter (v5.0).exe' -BlockNetwork -ReportPath artifacts/windows2025-features.json
+        run: ./scripts/verify-windows-single-exe.ps1 -ExePath 'isolated/PDF Workset (v5.0).exe' -BlockNetwork -ReportPath artifacts/windows2025-features.json
       - name: GUI tests on the identical exe on Windows Server 2025
         shell: pwsh
-        run: ./scripts/verify-windows-single-exe.ps1 -ExePath 'isolated/Offline PDF Converter (v5.0).exe' -BlockNetwork -VerifyGui -ReportPath artifacts/windows2025-gui.json
+        run: ./scripts/verify-windows-single-exe.ps1 -ExePath 'isolated/PDF Workset (v5.0).exe' -BlockNetwork -VerifyGui -ReportPath artifacts/windows2025-gui.json
       - uses: actions/upload-artifact@v4
         with:
           name: v5.0-windows2025-evidence
@@ -124,8 +124,8 @@ jobs:
           if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v5.0.0" >/dev/null 2>&1; then echo 'v5.0 tag exists; refusing to replace it.'; exit 1; fi
           mkdir public-assets
           for target in Windows-x64 macOS-arm64; do
-            source=$(find release-assets -type f -name "Offline PDF Converter (v5.0)-$target.zip")
-            name="Offline.PDF.Converter.v5.0.-$target.zip"
+            source=$(find release-assets -type f -name "PDF Workset (v5.0)-$target.zip")
+            name="PDF.Workset.v5.0.-$target.zip"
             cp "$source" "public-assets/$name"
             (cd public-assets && sha256sum "$name" > "$name.sha256.txt")
           done
@@ -133,7 +133,7 @@ jobs:
           cp "$(find release-assets -type f -name 'windows-gui.json')" public-assets/verification-windows2022-gui.json
           cp "$(find release-assets -type f -name 'windows2025-features.json')" public-assets/verification-windows2025-features.json
           cp "$(find release-assets -type f -name 'windows2025-gui.json')" public-assets/verification-windows2025-gui.json
-          gh release create v5.0.0 public-assets/* --target "$GITHUB_SHA" --title 'Offline PDF Converter (v5.0)' --notes-file docs/RELEASE_DETAILS_v5.0.0.md --draft
+          gh release create v5.0.0 public-assets/* --target "$GITHUB_SHA" --title 'PDF Workset (v5.0)' --notes-file docs/RELEASE_DETAILS_v5.0.0.md --draft
           # A new draft has no Git tag until publication. Retrieve it by release ID.
           release_id=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.tag_name == "v5.0.0" and .draft) | .id')
           test -n "$release_id"

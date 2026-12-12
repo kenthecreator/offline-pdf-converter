@@ -1,5 +1,5 @@
-using OfflinePDFConverter.Models;
-using OfflinePDFConverter.Services;
+using PDFWorkset.Models;
+using PDFWorkset.Services;
 using PDFtoImage;
 using SkiaSharp;
 using PdfSharp.Drawing;
@@ -21,7 +21,7 @@ var vector=Path.Combine(evidence,"small-vector.pdf");
 using(var document=new PdfDocument()) {
  var page=document.AddPage();page.Size=PdfSharp.PageSize.A4;
  using(var g=XGraphics.FromPdfPage(page)) {
-  var title=new XFont("OfflinePDFConverterOcr",12);var small=new XFont("OfflinePDFConverterOcr",6);
+  var title=new XFont("PDFWorksetOcr",12);var small=new XFont("PDFWorksetOcr",6);
   g.DrawString("小さい日本語の認識テスト",title,XBrushes.Black,new XPoint(50,65));
   for(var i=0;i<phrases.Length;i++) {
    var y=110+i*42;
@@ -41,7 +41,7 @@ using(var document=new PdfDocument()) {
  var page=document.AddPage();page.Size=PdfSharp.PageSize.A4;
  using(var g=XGraphics.FromPdfPage(page)) using(var image=XImage.FromFile(raster)) {
   g.DrawImage(image,0,0,page.Width.Point,page.Height.Point);
-  g.DrawString("2",new XFont("OfflinePDFConverterOcr",10),XBrushes.Black,new XPoint(295,825));
+  g.DrawString("2",new XFont("PDFWorksetOcr",10),XBrushes.Black,new XPoint(295,825));
  }
  document.Save(input);
 }
@@ -65,7 +65,7 @@ Check(!called,"existing complete text layer not preserved");
 using(var result=UglyToad.PdfPig.PdfDocument.Open(repeated)) Check(result.GetPage(1).Text==text,"repeated OCR duplicated text");
 checks.Add("complete text layer retained without repeating OCR or duplicating text");
 var digital=Path.Combine(evidence,"digital-body.pdf");
-using(var doc=new PdfDocument()) {var p=doc.AddPage();using(var g=XGraphics.FromPdfPage(p))g.DrawString("日本語",new XFont("OfflinePDFConverterOcr",10),XBrushes.Black,new XPoint(50,300));doc.Save(digital);}
+using(var doc=new PdfDocument()) {var p=doc.AddPage();using(var g=XGraphics.FromPdfPage(p))g.DrawString("日本語",new XFont("PDFWorksetOcr",10),XBrushes.Black,new XPoint(50,300));doc.Save(digital);}
 await SearchablePdfService.CreateAsync(digital,Path.Combine(evidence,"digital-preserved.pdf"),"jpn","","",progress,default,(_,_)=>throw new Exception("digital body should be preserved"));
 checks.Add("short existing digital body preserved");
 if(args.Length>2) {

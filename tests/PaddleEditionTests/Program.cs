@@ -3,8 +3,8 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using OfflinePDFConverter.Models;
-using OfflinePDFConverter.Services;
+using PDFWorkset.Models;
+using PDFWorkset.Services;
 using PdfSharp.Pdf;
 using PdfSharp.Pdf.IO;
 
@@ -46,11 +46,11 @@ try
 {
     await Test("edition identity, embedded hashes and offline licenses", () =>
     {
-        Check(AppIdentity.WindowTitle == "Offline PDF Converter (v5.0)", "wrong edition");
+        Check(AppIdentity.WindowTitle == "PDF Workset (v5.0)", "wrong edition");
         using var package = BundledPaddleOcrRuntime.ExtractEmbedded();
         Check(File.Exists(Path.Combine(package.RootDirectory, "rec.onnx")), "recognizer missing");
         Check(AppIdentity.ReadOcrLicenses().Contains("Apache License"), "license viewer missing");
-        Check(!typeof(AppIdentity).Assembly.GetManifestResourceNames().Contains("OfflinePDFConverter.WindowsOcr.zip"), "Tesseract payload unexpectedly bundled");
+        Check(!typeof(AppIdentity).Assembly.GetManifestResourceNames().Contains("PDFWorkset.WindowsOcr.zip"), "Tesseract payload unexpectedly bundled");
         return Task.CompletedTask;
     });
     await Test("generate nine-page raster PDF using application image-to-PDF service", async () =>
@@ -81,7 +81,7 @@ try
             if (File.Exists(output)) throw new IOException("Use a fresh evidence directory.");
             var watch = Stopwatch.StartNew();
             if (backend == "paddle") await service.ExtractBundledAsync(suitePdf, output, language, (index + 1).ToString(), "", progress, default);
-            else await service.ExtractAsync(new(suitePdf, output, "/opt/homebrew/bin/tesseract", Path.Combine(repository, "src/OfflinePDFConverter/ocr/tessdata"), language, (index + 1).ToString()), progress, default);
+            else await service.ExtractAsync(new(suitePdf, output, "/opt/homebrew/bin/tesseract", Path.Combine(repository, "src/PDFWorkset/ocr/tessdata"), language, (index + 1).ToString()), progress, default);
             var seconds = watch.Elapsed.TotalSeconds;
             var text = Body(await File.ReadAllTextAsync(output)); var truth = Normalize(c.GetProperty("truth").GetString()!);
             var edits = Distance(truth, Normalize(text));

@@ -9,8 +9,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = "6.0.0"
-TITLE = "Offline PDF Converter (v6.0)"
-REPO = "https://github.com/kenthecreator/offline-pdf-converter"
+TITLE = "PDF Workset (v6.0)"
+REPO = "https://github.com/kenthecreator/pdf-workset"
 TARGETS = ("Windows-x64", "macOS-arm64")
 
 
@@ -25,12 +25,12 @@ class Links(HTMLParser):
 
 
 def verify_metadata():
-    project = ET.parse(ROOT / "src/OfflinePDFConverter/OfflinePDFConverter.csproj")
+    project = ET.parse(ROOT / "src/PDFWorkset/PDFWorkset.csproj")
     assert project.findtext(".//Version") == VERSION
     for field in ("AssemblyVersion", "FileVersion"):
         assert project.findtext(f".//{field}") == VERSION + ".0"
     assert project.findtext(".//Product") == TITLE
-    identity = (ROOT / "src/OfflinePDFConverter/Services/AppIdentity.cs").read_text(encoding="utf-8")
+    identity = (ROOT / "src/PDFWorkset/Services/AppIdentity.cs").read_text(encoding="utf-8")
     assert 'HeaderSuffix = " (v6.0)"' in identity
     assert 'ExpectedVersion = "6.0.0.0"' in identity
     assert f"TITLE = '{TITLE}'" in (ROOT / "scripts/build-paddle-edition.py").read_text()
@@ -40,9 +40,9 @@ def verify_metadata():
     parser = Links()
     parser.feed(page)
     for target in TARGETS:
-        url = f"{REPO}/releases/download/v{VERSION}/Offline.PDF.Converter.v6.0.-{target}.zip"
+        url = f"{REPO}/releases/download/v6.0-workset/PDF.Workset.v6.0.-{target}.zip"
         assert {url, url + ".sha256.txt"} <= parser.links
-    assert f"{REPO}/releases/tag/v{VERSION}" in parser.links
+    assert f"{REPO}/releases/tag/v6.0-workset" in parser.links
     assert f"{REPO}/blob/main/docs/MANUAL.md" in parser.links
     assert "v5.0" not in page
     assert 'href="app-icon-v6.0.png"' in page and 'src="app-icon-v6.0.png"' in page
@@ -73,7 +73,7 @@ def verify_archive(folder, target):
             assert info["CFBundleName"] == info["CFBundleDisplayName"] == TITLE
             assert info["CFBundleVersion"] == info["CFBundleShortVersionString"] == VERSION
             assert info["CFBundleIconFile"] == "AppIcon"
-            assert contents + "MacOS/libOPCEditor.dylib" in names
+            assert contents + "MacOS/libPDFWorksetEditor.dylib" in names
             assert "com.adobe.pdf" in info["CFBundleDocumentTypes"][0]["LSItemContentTypes"]
             assert contents + "Resources/AppIcon.icns" in names
     print("Verified", archive.name)

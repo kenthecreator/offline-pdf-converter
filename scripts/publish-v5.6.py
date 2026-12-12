@@ -7,9 +7,9 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-REPO = "kenthecreator/offline-pdf-converter"
+REPO = "kenthecreator/pdf-workset"
 TAG = "v5.6.0"
-TITLE = "Offline PDF Converter (v5.6)"
+TITLE = "PDF Workset (v5.6)"
 PAGES_FILES = ("app-icon-v5.6.png", "index.html")
 PLATFORMS = ("Windows-x64", "macOS-arm64")
 REPORTS = ("macos-features", "macos-gui", "windows2022-features", "windows2022-gui",
@@ -26,7 +26,7 @@ def api(path, *args, data=None):
 
 def fetch_assets(release, directory):
     assets = {a["name"]: a for a in release["assets"] if a["state"] == "uploaded"}
-    archives = [f"Offline.PDF.Converter.v5.6.-{target}.zip" for target in PLATFORMS]
+    archives = [f"PDF.Workset.v5.6.-{target}.zip" for target in PLATFORMS]
     checksums = [name + ".sha256.txt" for name in archives]
     reports = [f"verification-{name}.json" for name in REPORTS]
     required = set(archives + checksums + reports)
@@ -56,7 +56,7 @@ def main():
     release = api(f"releases/{releases[0]}")
     if release["name"] != TITLE or release["prerelease"]:
         raise ValueError("Unexpected release title or prerelease state")
-    with tempfile.TemporaryDirectory(prefix="opc-release-check-") as temporary:
+    with tempfile.TemporaryDirectory(prefix="pdfworkset-release-check-") as temporary:
         fetch_assets(release, Path(temporary))
     target = release["target_commitish"]
     verified_files = {}

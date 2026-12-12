@@ -6,9 +6,9 @@ import zipfile
 from pathlib import Path
 
 folder = Path(sys.argv[1])
-for suffix, executable in [('Windows-x64', 'Offline PDF Converter (v5.0).exe'),
-                           ('macOS-arm64', 'Offline PDF Converter (v5.0).app')]:
-    name = f'Offline PDF Converter (v5.0)-{suffix}.zip'
+for suffix, executable in [('Windows-x64', 'PDF Workset (v5.0).exe'),
+                           ('macOS-arm64', 'PDF Workset (v5.0).app')]:
+    name = f'PDF Workset (v5.0)-{suffix}.zip'
     matches = list(folder.rglob(name))
     assert len(matches) == 1, f'Missing or duplicate archive: {name}'
     archive = matches[0]
@@ -29,6 +29,6 @@ for suffix, executable in [('Windows-x64', 'Offline PDF Converter (v5.0).exe'),
             assert not any(n.lower().endswith('.dll') for n in names), 'Loose DLLs in single-exe package'
         else:
             info = plistlib.loads(bundle.read(executable + '/Contents/Info.plist'))
-            assert info['CFBundleName'] == info['CFBundleDisplayName'] == 'Offline PDF Converter (v5.0)'
+            assert info['CFBundleName'] == info['CFBundleDisplayName'] == 'PDF Workset (v5.0)'
             assert info['CFBundleVersion'] == info['CFBundleShortVersionString'] == '5.0.0'
     print('Verified release package:', name)

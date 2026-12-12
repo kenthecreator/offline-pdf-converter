@@ -1,7 +1,7 @@
 <Project>
   <!-- v4.4 uses the bundled PaddleOCR engine by default; false keeps legacy regression builds available. -->
   <PropertyGroup>
-    <PaddleOcrEdition Condition="'$(PaddleOcrEdition)' == '' and '$(MSBuildProjectName)' == 'OfflinePDFConverter'">true</PaddleOcrEdition>
+    <PaddleOcrEdition Condition="'$(PaddleOcrEdition)' == '' and '$(MSBuildProjectName)' == 'PDFWorkset'">true</PaddleOcrEdition>
   </PropertyGroup>
   <PropertyGroup Condition="'$(PaddleOcrEdition)' == 'true'">
     <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory)artifacts/paddle-edition/obj/$(MSBuildProjectName)/</BaseIntermediateOutputPath>

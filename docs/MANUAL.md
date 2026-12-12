@@ -7,7 +7,7 @@
 
 ## v6.0の起動とPDFの開き方
 
-ZIPを展開し、Windowsでは「Offline PDF Converter (v6.0).exe」、Macでは「Offline PDF Converter (v6.0).app」を開くと通常画面が表示されます。Windowsは本体を固定の場所に置いてから関連付けてください。
+ZIPを展開し、Windowsでは「PDF Workset (v6.0).exe」、Macでは「PDF Workset (v6.0).app」を開くと通常画面が表示されます。Windowsは本体を固定の場所に置いてから関連付けてください。
 
 - WindowsではPDFを右クリックし、「プログラムから開く」からアプリを選びます。一覧にない場合は展開したexeを指定します。既定にする場合だけ「常に」を選択します。
 - MacではPDFを右クリックして「このアプリケーションで開く」を選びます。すべてのPDFで使う場合は「情報を見る」でアプリを選び「すべてを変更」を押します。元に戻すときは同じ手順で以前のアプリを選びます。
@@ -29,8 +29,8 @@ ZIPを展開し、Windowsでは「Offline PDF Converter (v6.0).exe」、Macで�
 
 下書きには入力した内容やパスが含まれます。不要になったらアプリを閉じて該当する下書きを削除できます。
 
-- Macは `~/Library/Application Support/Offline PDF Converter/` の Workspace-v6.json と Drafts 内の .opcdraft
-- Windowsは `%LOCALAPPDATA%\Offline PDF Converter\` の Workspace-v6.json と Single-v6.json
+- Macは `~/Library/Application Support/PDF Workset/` の Workspace-v6.json と Drafts 内の .pwdraft
+- Windowsは `%LOCALAPPDATA%\PDF Workset\` の Workspace-v6.json と Single-v6.json
 
 ### 文書情報を設定する
 

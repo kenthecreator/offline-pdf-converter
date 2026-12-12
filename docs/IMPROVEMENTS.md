@@ -29,7 +29,7 @@ dotnet run --project tests/RegressionTests -c Release -p:PaddleOcrEdition=false
 
 ```sh
 OCR_TEST_ENGINE=/opt/homebrew/bin/tesseract \
-OCR_TEST_DATA="$PWD/src/OfflinePDFConverter/ocr/tessdata" \
+OCR_TEST_DATA="$PWD/src/PDFWorkset/ocr/tessdata" \
 dotnet run --project tests/RegressionTests -c Release -p:PaddleOcrEdition=false
 ```
 
@@ -44,7 +44,7 @@ Windowsでは上書きしないファイル移動を使います。macOSでは�
 ## 単体exeの検証（Windows）
 
 ```powershell
-pwsh -File scripts/verify-windows-single-exe.ps1 -ExePath artifacts/windows-v4.4/OfflinePDFConverter.PaddleEdition.exe
+pwsh -File scripts/verify-windows-single-exe.ps1 -ExePath artifacts/windows-v4.4/PDFWorkset.PaddleEdition.exe
 ```
 
 検証スクリプトは空のフォルダへexeだけをコピーし、PATHをWindows標準の場所だけに制限したうえで、アプリ内の日本語画像 → PDF → 画像レンダリング → 内蔵OCRを実行します。実際の配布exe自身が検証するため、開発機にインストール済みのTesseractや同梱し忘れたファイルには依存しません。スクリプト自体はネットワークを遮断しません。ネットワーク無効のWindows Sandboxで実行すると、初回からオフラインで動くことも確認できます。

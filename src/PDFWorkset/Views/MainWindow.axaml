@@ -1,0 +1,1714 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:services="using:PDFWorkset.Services"
+        xmlns:views="using:PDFWorkset.Views"
+        x:Class="PDFWorkset.Views.MainWindow"
+        Title="{x:Static services:AppIdentity.WindowTitle}"
+        Width="1120"
+        Height="760"
+        MinWidth="320"
+        MinHeight="300"
+        Background="Transparent"
+        TransparencyLevelHint="AcrylicBlur"
+        UseLayoutRounding="True"
+        DragDrop.AllowDrop="True">
+  <Window.Resources>
+    <SolidColorBrush x:Key="GlassShellBrush" Color="#DDF5F5F5" />
+    <SolidColorBrush x:Key="GlassPanelBrush" Color="#D8FFFFFF" />
+    <SolidColorBrush x:Key="GlassCardBrush" Color="#E4F7F7F7" />
+    <SolidColorBrush x:Key="GlassButtonBrush" Color="#DDEDEDED" />
+    <SolidColorBrush x:Key="GlassAccentBrush" Color="#2C2C2C" />
+    <SolidColorBrush x:Key="GlassDarkPillBrush" Color="#ECE7E7E7" />
+    <SolidColorBrush x:Key="AppBackgroundBrush" Color="#F2F2F2" />
+    <SolidColorBrush x:Key="TextPrimaryBrush" Color="#202020" />
+    <SolidColorBrush x:Key="TextStrongBrush" Color="#141414" />
+    <SolidColorBrush x:Key="TextMutedBrush" Color="#606060" />
+    <SolidColorBrush x:Key="TextSubtleBrush" Color="#7A7A7A" />
+    <SolidColorBrush x:Key="FieldBackgroundBrush" Color="#EFFFFFFF" />
+    <SolidColorBrush x:Key="FieldBorderBrush" Color="#28969696" />
+    <SolidColorBrush x:Key="PanelBorderBrush" Color="#19999999" />
+    <SolidColorBrush x:Key="CardBorderBrush" Color="#1C8F8F8F" />
+    <SolidColorBrush x:Key="ButtonBorderBrush" Color="#66898989" />
+    <SolidColorBrush x:Key="ModeButtonBorderBrush" Color="#6C868686" />
+    <SolidColorBrush x:Key="AccentBorderBrush" Color="#5C5C5C" />
+    <SolidColorBrush x:Key="AccentTextBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="ThemeTrackBrush" Color="#A0606060" />
+    <SolidColorBrush x:Key="ThemeThumbBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="ThemeIconBrush" Color="#050505" />
+    <SolidColorBrush x:Key="ModeTrackBrush" Color="#08000000" />
+    <SolidColorBrush x:Key="ModeTrackBorderBrush" Color="Transparent" />
+    <SolidColorBrush x:Key="ModePillBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="ModePillBorderBrush" Color="#1A000000" />
+    <SolidColorBrush x:Key="ModeSelectedTextBrush" Color="#0D0D0D" />
+    <SolidColorBrush x:Key="ModeUnselectedTextBrush" Color="#5D5D5D" />
+    <SolidColorBrush x:Key="ComboMenuBackgroundBrush" Color="#F2F2F2" />
+    <SolidColorBrush x:Key="ComboMenuBorderBrush" Color="#38000000" />
+    <SolidColorBrush x:Key="ComboMenuHoverBrush" Color="#12000000" />
+    <SolidColorBrush x:Key="ComboMenuSelectedBrush" Color="#D8D8D8" />
+    <SolidColorBrush x:Key="ComboMenuSelectedTextBrush" Color="#111111" />
+    <SolidColorBrush x:Key="PdfDpiTrackBrush" Color="#18000000" />
+    <SolidColorBrush x:Key="PdfDpiThumbBrush" Color="#FFF2F2F2" />
+    <SolidColorBrush x:Key="PdfDpiThumbBorderBrush" Color="#24000000" />
+  </Window.Resources>
+  <Window.Styles>
+    <Style Selector="TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    </Style>
+    <Style Selector="CheckBox">
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    </Style>
+    <Style Selector="Border.pdf-page-card">
+      <Setter Property="MinHeight" Value="210" />
+      <Setter Property="Margin" Value="8" />
+      <Setter Property="Padding" Value="8" />
+    </Style>
+    <Style Selector="Border.pdf-page-card.page-selection">
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Margin" Value="8,4" />
+      <Setter Property="Padding" Value="8,5" />
+    </Style>
+    <Style Selector="Canvas.pdf-page-thumbnail">
+      <Setter Property="Height" Value="150" />
+    </Style>
+    <Style Selector="Border.page-selection Canvas.pdf-page-thumbnail">
+      <Setter Property="Height" Value="96" />
+    </Style>
+    <Style Selector="Button">
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="CornerRadius" Value="999" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Background" Value="{DynamicResource GlassButtonBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource ButtonBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <BrushTransition Property="Background" Duration="0:0:0.19" Easing="0.16,0.84,0.32,1" />
+          <BrushTransition Property="Foreground" Duration="0:0:0.19" Easing="0.16,0.84,0.32,1" />
+          <BrushTransition Property="BorderBrush" Duration="0:0:0.19" Easing="0.16,0.84,0.32,1" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="RadioButton.mode-segment">
+      <Setter Property="Width" Value="144" />
+      <Setter Property="Height" Value="68" />
+      <Setter Property="FontSize" Value="20" />
+      <Setter Property="FontWeight" Value="Medium" />
+      <Setter Property="Padding" Value="12,10" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource ModeUnselectedTextBrush}" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="2" />
+      <Setter Property="CornerRadius" Value="999" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Background="{TemplateBinding Background}"
+                  BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="{TemplateBinding BorderThickness}"
+                  CornerRadius="{TemplateBinding CornerRadius}">
+            <ContentPresenter Content="{TemplateBinding Content}"
+                              Foreground="{TemplateBinding Foreground}"
+                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="RadioButton.mode-segment TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource ModeUnselectedTextBrush}" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <BrushTransition Property="Foreground"
+                           Duration="0:0:0.15"
+                           Easing="0.4,0,0.2,1" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="RadioButton.mode-segment:pointerover TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    </Style>
+    <Style Selector="RadioButton.mode-segment:checked TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource ModeSelectedTextBrush}" />
+    </Style>
+    <Style Selector="RadioButton.mode-segment:focus-visible">
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}" />
+    </Style>
+    <Style Selector="Button.primary">
+      <Setter Property="Background" Value="{DynamicResource GlassAccentBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
+      <Setter Property="FontSize" Value="25" />
+      <Setter Property="MinHeight" Value="58" />
+      <Setter Property="Padding" Value="28,10" />
+      <Setter Property="CornerRadius" Value="999" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="Button.primary.start-glass">
+      <Setter Property="ClipToBounds" Value="False" />
+      <Setter Property="BorderBrush" Value="{DynamicResource ModePillBorderBrush}" />
+    </Style>
+    <Style Selector="Button.start-glass /template/ :is(Control).start-glass-motion">
+      <Setter Property="Margin" Value="0,2,0,1" />
+      <Setter Property="RenderTransform" Value="translateY(0px)" />
+    </Style>
+    <Style Selector=":is(Window):not(.reduce-motion) Button.start-glass /template/ :is(Control).start-glass-motion">
+      <Setter Property="Transitions">
+        <Transitions>
+          <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.13" Easing="CubicEaseOut" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="Button.start-glass:not(:disabled):pointerover /template/ :is(Control).start-glass-motion">
+      <Setter Property="RenderTransform" Value="translateY(-2px)" />
+    </Style>
+    <Style Selector="Button.start-glass:not(:disabled):pressed /template/ :is(Control).start-glass-motion">
+      <Setter Property="RenderTransform" Value="translateY(1px)" />
+    </Style>
+    <Style Selector="Button.small-action">
+      <Setter Property="CornerRadius" Value="999" />
+      <Setter Property="Padding" Value="12,8" />
+      <Setter Property="Background" Value="{DynamicResource GlassButtonBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <BrushTransition Property="Background" Duration="0:0:0.19" Easing="0.16,0.84,0.32,1" />
+          <BrushTransition Property="Foreground" Duration="0:0:0.19" Easing="0.16,0.84,0.32,1" />
+          <BrushTransition Property="BorderBrush" Duration="0:0:0.19" Easing="0.16,0.84,0.32,1" />
+        </Transitions>
+      </Setter>
+      <Setter Property="BorderBrush" Value="{DynamicResource ButtonBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="RadioButton.direction-segment">
+      <Setter Property="Width" Value="133" />
+      <Setter Property="Height" Value="46" />
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="FontWeight" Value="Medium" />
+      <Setter Property="Padding" Value="12,7" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource ModeUnselectedTextBrush}" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="2" />
+      <Setter Property="CornerRadius" Value="999" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Background="{TemplateBinding Background}"
+                  BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="{TemplateBinding BorderThickness}"
+                  CornerRadius="{TemplateBinding CornerRadius}">
+            <ContentPresenter Content="{TemplateBinding Content}"
+                              Foreground="{TemplateBinding Foreground}"
+                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="RadioButton.direction-segment TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource ModeUnselectedTextBrush}" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <BrushTransition Property="Foreground" Duration="0:0:0.15" Easing="0.4,0,0.2,1" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="RadioButton.direction-segment:pointerover TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    </Style>
+    <Style Selector="RadioButton.direction-segment:checked TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource ModeSelectedTextBrush}" />
+    </Style>
+    <Style Selector="RadioButton.direction-segment:focus-visible">
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}" />
+    </Style>
+    <Style Selector="RadioButton.preview-segment">
+      <Setter Property="Width" Value="80" />
+      <Setter Property="Height" Value="38" />
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="FontWeight" Value="Medium" />
+      <Setter Property="Padding" Value="10,6" />
+      <Setter Property="CornerRadius" Value="999" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource ModeUnselectedTextBrush}" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="2" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Background="{TemplateBinding Background}"
+                  BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="{TemplateBinding BorderThickness}"
+                  CornerRadius="{TemplateBinding CornerRadius}">
+            <ContentPresenter Content="{TemplateBinding Content}"
+                              Foreground="{TemplateBinding Foreground}"
+                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="RadioButton.ocr-preview:checked">
+      <Setter Property="Background" Value="{DynamicResource ModePillBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource ModePillBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Foreground" Value="{DynamicResource ModeSelectedTextBrush}" />
+    </Style>
+    <Style Selector="RadioButton.preview-segment TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource ModeUnselectedTextBrush}" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <BrushTransition Property="Foreground" Duration="0:0:0.15" Easing="0.4,0,0.2,1" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="RadioButton.preview-segment:pointerover TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    </Style>
+    <Style Selector="RadioButton.preview-segment:checked TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource ModeSelectedTextBrush}" />
+    </Style>
+    <Style Selector="RadioButton.preview-segment:focus-visible">
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}" />
+    </Style>
+    <Style Selector="TextBlock.theme-segment-label">
+      <Setter Property="FontSize" Value="16" />
+      <Setter Property="FontWeight" Value="Medium" />
+      <Setter Property="Foreground" Value="{DynamicResource ModeUnselectedTextBrush}" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <BrushTransition Property="Foreground"
+                           Duration="0:0:0.15"
+                           Easing="0.4,0,0.2,1" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="TextBlock.theme-segment-label.selected">
+      <Setter Property="Foreground" Value="{DynamicResource ModeSelectedTextBrush}" />
+    </Style>
+    <Style Selector="Button.theme-toggle">
+      <Setter Property="Width" Value="86" />
+      <Setter Property="Height" Value="42" />
+      <Setter Property="CornerRadius" Value="999" />
+      <Setter Property="FontSize" Value="18" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Background" Value="{DynamicResource GlassDarkPillBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource ButtonBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="Border.resolution-tick">
+      <Setter Property="Width" Value="4" />
+      <Setter Property="Height" Value="4" />
+      <Setter Property="CornerRadius" Value="2" />
+      <Setter Property="Background" Value="{DynamicResource ModeUnselectedTextBrush}" />
+      <Setter Property="Opacity" Value="0.5" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <BrushTransition Property="Background"
+                           Duration="0:0:0.3"
+                           Easing="0.23,1,0.32,1" />
+          <DoubleTransition Property="Opacity"
+                            Duration="0:0:0.2"
+                            Easing="0.23,1,0.32,1" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="Border.resolution-tick.selected">
+      <Setter Property="Background" Value="{DynamicResource AccentTextBrush}" />
+      <Setter Property="Opacity" Value="0.75" />
+    </Style>
+    <Style Selector=":is(Window).fit-startup-layout Border.settings-panel TextBlock.label">
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="TextAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.label">
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Margin" Value="0,0,0,6" />
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    </Style>
+    <Style Selector="ComboBox">
+      <Setter Property="MinHeight" Value="42" />
+      <Setter Property="CornerRadius" Value="999" />
+      <Setter Property="Background" Value="{DynamicResource FieldBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource FieldBorderBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <BrushTransition Property="Background" Duration="0:0:0.19" Easing="0.16,0.84,0.32,1" />
+          <BrushTransition Property="Foreground" Duration="0:0:0.19" Easing="0.16,0.84,0.32,1" />
+          <BrushTransition Property="BorderBrush" Duration="0:0:0.19" Easing="0.16,0.84,0.32,1" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="ComboBox:dropdownopen /template/ Border#PopupBorder">
+      <Setter Property="Background" Value="{DynamicResource ComboMenuBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource ComboMenuBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="20" />
+      <Setter Property="Padding" Value="5,7" />
+      <Setter Property="Margin" Value="0,4,0,0" />
+      <Setter Property="BoxShadow" Value="0 10 28 0 #45000000, 0 1 3 0 #26000000" />
+      <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+    <Style Selector="ComboBoxItem">
+      <Setter Property="MinHeight" Value="44" />
+      <Setter Property="Margin" Value="2,2" />
+      <Setter Property="Padding" Value="16,9" />
+      <Setter Property="FontSize" Value="16" />
+      <Setter Property="FontWeight" Value="Medium" />
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="ComboBoxItem /template/ ContentPresenter">
+      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="ComboBoxItem:pointerover /template/ ContentPresenter">
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="Background" Value="{DynamicResource ComboMenuHoverBrush}" />
+      <Setter Property="TextBlock.Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    </Style>
+    <Style Selector="ComboBoxItem:selected /template/ ContentPresenter">
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="Background" Value="{DynamicResource ComboMenuSelectedBrush}" />
+      <Setter Property="TextBlock.Foreground" Value="{DynamicResource ComboMenuSelectedTextBrush}" />
+    </Style>
+    <Style Selector="ComboBoxItem:selected:pointerover /template/ ContentPresenter">
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="Background" Value="{DynamicResource ComboMenuSelectedBrush}" />
+      <Setter Property="TextBlock.Foreground" Value="{DynamicResource ComboMenuSelectedTextBrush}" />
+    </Style>
+    <Style Selector="TextBox">
+      <Setter Property="MinHeight" Value="38" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Background" Value="{DynamicResource FieldBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource FieldBorderBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <BrushTransition Property="Background" Duration="0:0:0.19" Easing="0.16,0.84,0.32,1" />
+          <BrushTransition Property="Foreground" Duration="0:0:0.19" Easing="0.16,0.84,0.32,1" />
+          <BrushTransition Property="BorderBrush" Duration="0:0:0.19" Easing="0.16,0.84,0.32,1" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="TextBox.pdf-inline-editor">
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="CornerRadius" Value="0" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="TextBox.pdf-inline-editor:pointerover">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="TextBox.pdf-inline-editor:focus">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="ListBox">
+      <Setter Property="Background" Value="{DynamicResource GlassCardBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource PanelBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="18" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <BrushTransition Property="Background" Duration="0:0:0.19" Easing="0.16,0.84,0.32,1" />
+          <BrushTransition Property="BorderBrush" Duration="0:0:0.19" Easing="0.16,0.84,0.32,1" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="ProgressBar">
+      <Setter Property="Foreground" Value="{DynamicResource GlassAccentBrush}" />
+      <Setter Property="Background" Value="{DynamicResource GlassButtonBrush}" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <BrushTransition Property="Background" Duration="0:0:0.19" Easing="0.16,0.84,0.32,1" />
+          <BrushTransition Property="Foreground" Duration="0:0:0.19" Easing="0.16,0.84,0.32,1" />
+        </Transitions>
+      </Setter>
+    </Style>
+  </Window.Styles>
+
+  <Grid Background="{DynamicResource AppBackgroundBrush}">
+  <Viewbox Stretch="Uniform" StretchDirection="DownOnly">
+  <Grid Width="1120" Height="760" Background="{DynamicResource AppBackgroundBrush}">
+    <Grid x:Name="ThemeTransitionRoot"
+          RowDefinitions="Auto,*,Auto"
+          Background="{DynamicResource AppBackgroundBrush}">
+    <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" Margin="34,24,34,14">
+      <Image x:Name="AppHeaderIcon"
+             Source="/Assets/AppHeaderIcon.png"
+             Width="70"
+             Height="70"
+             HorizontalAlignment="Center"
+             VerticalAlignment="Center"
+             RenderOptions.BitmapInterpolationMode="HighQuality"
+             Stretch="Uniform" />
+
+      <Viewbox x:Name="AppHeaderTitleViewbox"
+               Grid.Column="1"
+               Margin="16,0,24,0"
+               HorizontalAlignment="Left"
+               VerticalAlignment="Center"
+               Stretch="Uniform"
+               StretchDirection="DownOnly">
+        <TextBlock FontSize="28"
+                   HorizontalAlignment="Left"
+                   TextAlignment="Left"
+                   Foreground="{DynamicResource TextStrongBrush}"><Run Text="PDF Workset" FontWeight="Bold" /><Run Text=" v6.0" FontSize="15" FontWeight="Normal" /></TextBlock>
+      </Viewbox>
+
+      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
+        <Border x:Name="ModeSelectorSwitch"
+                Width="436"
+                Height="68"
+                CornerRadius="34"
+                Background="Transparent"
+                BorderBrush="Transparent"
+                BorderThickness="0"
+                Cursor="Hand"
+                AutomationProperties.Name="表示モード"
+                AutomationProperties.HelpText="PDF編集、PDF変換、OCR処理を選択します。左右キーとドラッグでも切り替えられます"
+                AutomationProperties.ControlTypeOverride="Group"
+                KeyDown="OnModeSelectorKeyDown">
+          <Grid Width="432" Height="68" ColumnDefinitions="144,144,144">
+            <Border x:Name="ModeSelectorTrack" Grid.ColumnSpan="3"
+                    Height="64"
+                    Margin="1,0"
+                    CornerRadius="32"
+                    Background="{DynamicResource ModeTrackBrush}"
+                    BorderBrush="{DynamicResource ModeTrackBorderBrush}"
+                    BorderThickness="0"
+                    IsHitTestVisible="False" />
+            <Border x:Name="ModeSelectionPill" Grid.ColumnSpan="3"
+                    Width="145"
+                    Height="64"
+                    Margin="-0.5,0,0,0"
+                    HorizontalAlignment="Left"
+                    CornerRadius="34.5"
+                    Background="{DynamicResource ModePillBrush}"
+                    BorderBrush="{DynamicResource ModePillBorderBrush}"
+                    BorderThickness="1"
+                    BoxShadow="0 1 6 0 #0D000000"
+                    IsHitTestVisible="False">
+              <Border.RenderTransform>
+                <TranslateTransform X="0">
+                  <TranslateTransform.Transitions>
+                    <Transitions>
+                      <DoubleTransition Property="X"
+                                        Duration="0:0:0.5"
+                                        Easing="0.18,0.89,0.22,1.04" />
+                    </Transitions>
+                  </TranslateTransform.Transitions>
+                </TranslateTransform>
+              </Border.RenderTransform>
+            </Border>
+
+            <Grid x:Name="ModeSelectorButtons" Grid.ColumnSpan="3" ColumnDefinitions="144,144,144">
+              <RadioButton x:Name="PdfToolsModeButton"
+                           Grid.Column="0"
+                           Classes="mode-segment"
+                           GroupName="MainMode"
+                           IsChecked="True"
+                           AutomationProperties.Name="PDF編集"
+                           AutomationProperties.HelpText="PDFの結合、分割、ページ編集を表示します"
+                           Click="OnPdfToolsModeClick">
+                <TextBlock x:Name="PdfToolsModeLabel" Text="PDF編集">
+                  <TextBlock.RenderTransform>
+                    <TranslateTransform X="4" />
+                  </TextBlock.RenderTransform>
+                </TextBlock>
+              </RadioButton>
+              <RadioButton x:Name="PdfModeButton"
+                           Grid.Column="1"
+                           Classes="mode-segment"
+                           GroupName="MainMode"
+                           AutomationProperties.Name="PDF変換"
+                           AutomationProperties.HelpText="PDFと画像の相互変換やWord・Excel・PowerPointのPDF変換を表示します"
+                           Click="OnPdfModeClick">
+                <TextBlock x:Name="PdfModeLabel" Text="PDF変換">
+                  <TextBlock.RenderTransform>
+                    <TranslateTransform X="0" />
+                  </TextBlock.RenderTransform>
+                </TextBlock>
+              </RadioButton>
+              <RadioButton x:Name="OcrModeButton" Grid.Column="2" Classes="mode-segment" GroupName="MainMode"
+                           AutomationProperties.Name="OCR処理" AutomationProperties.HelpText="検索可能なPDFを作成する画面を表示します" Click="OnOcrModeClick">
+                <TextBlock Text="OCR処理" />
+              </RadioButton>
+            </Grid>
+          </Grid>
+        </Border>
+        <Button x:Name="OpenPreviewButton" AutomationProperties.Name="プレビュー版を開く"
+                IsVisible="False" Click="OnOpenPreviewClick" Cursor="Hand"
+                Width="34" Height="34" MinWidth="0" MinHeight="0" CornerRadius="17"
+                VerticalAlignment="Center" HorizontalContentAlignment="Center"
+                VerticalContentAlignment="Center" Padding="0" Background="Transparent"
+                BorderThickness="0" ToolTip.Tip="プレビュー版を開く（単一PDF編集）">
+          <Canvas Width="22" Height="22" IsHitTestVisible="False">
+            <Path Stroke="{DynamicResource TextStrongBrush}" StrokeThickness="1.6"
+                  StrokeJoin="Round" StrokeLineCap="Round"
+                  Data="M 9,20 H 4 Q 2.5,20 2.5,18.5 V 3 Q 2.5,1.5 4,1.5 H 12 L 17,6.5 V 8 M 12,1.5 V 6.5 H 17 M 6,9 H 10 M 6,12 H 8" />
+            <Ellipse Canvas.Left="10" Canvas.Top="10" Width="8.5" Height="8.5"
+                     Stroke="{DynamicResource TextStrongBrush}" StrokeThickness="1.8" />
+            <Path Stroke="{DynamicResource TextStrongBrush}" StrokeThickness="2.2"
+                  StrokeLineCap="Round" Data="M 17,17 L 20.5,20.5" />
+          </Canvas>
+        </Button>
+        <Border x:Name="ThemeToggleSwitch"
+                Width="150"
+                Height="36"
+                CornerRadius="18"
+                Background="Transparent"
+                BorderBrush="Transparent"
+                BorderThickness="0"
+                Cursor="Hand"
+                Focusable="True"
+                AutomationProperties.Name="テーマ切替"
+                AutomationProperties.HelpText="Autoでデバイス設定、中央でライト、右でダークを選びます。クリック、ドラッグ、左右キーで切り替えられます"
+                KeyDown="OnThemeSelectorKeyDown">
+          <Grid Width="150" Height="36" ColumnDefinitions="50,50,50">
+            <Border x:Name="ThemeSelectorTrack" Grid.ColumnSpan="3"
+                    Height="34"
+                    Margin="1,0"
+                    CornerRadius="17"
+                    Background="{DynamicResource ModeTrackBrush}"
+                    BorderBrush="{DynamicResource ModeTrackBorderBrush}"
+                    BorderThickness="0"
+                    IsHitTestVisible="False" />
+            <Border x:Name="ThemeToggleThumb" Grid.ColumnSpan="3"
+                    Width="50"
+                    Height="37"
+                    Margin="-0.5,0,0,0"
+                    CornerRadius="18.5"
+                    Background="{DynamicResource ModePillBrush}"
+                    BorderBrush="{DynamicResource ModePillBorderBrush}"
+                    BorderThickness="1"
+                    BoxShadow="0 1 6 0 #0D000000"
+                    HorizontalAlignment="Left"
+                    VerticalAlignment="Center"
+                    IsHitTestVisible="False">
+              <Border.RenderTransform>
+                <TranslateTransform X="0">
+                  <TranslateTransform.Transitions>
+                    <Transitions>
+                      <DoubleTransition Property="X"
+                                        Duration="0:0:0.5"
+                                        Easing="0.18,0.89,0.22,1.04" />
+                    </Transitions>
+                  </TranslateTransform.Transitions>
+                </TranslateTransform>
+              </Border.RenderTransform>
+            </Border>
+
+            <Grid x:Name="ThemeSelectorLabels" Grid.ColumnSpan="3" ColumnDefinitions="50,50,50">
+              <TextBlock x:Name="ThemeAutoLabel" Grid.Column="0" Classes="theme-segment-label selected"
+                         Text="Auto" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" />
+              <TextBlock x:Name="ThemeLightLabel"
+                         Grid.Column="1"
+                         Classes="theme-segment-label"
+                         Text="☀"
+                         HorizontalAlignment="Center"
+                         VerticalAlignment="Center"
+                         IsHitTestVisible="False">
+                <TextBlock.RenderTransform>
+                  <TranslateTransform X="0" />
+                </TextBlock.RenderTransform>
+              </TextBlock>
+              <TextBlock x:Name="ThemeDarkLabel"
+                         Grid.Column="2"
+                         Classes="theme-segment-label"
+                         Text="☾"
+                         HorizontalAlignment="Center"
+                         VerticalAlignment="Center"
+                         IsHitTestVisible="False">
+                <TextBlock.RenderTransform>
+                  <TranslateTransform X="0" />
+                </TextBlock.RenderTransform>
+              </TextBlock>
+            </Grid>
+          </Grid>
+        </Border>
+      </StackPanel>
+    </Grid>
+
+    <Grid Grid.Row="1" Margin="34,0,34,16">
+      <Grid x:Name="PdfPanel" ColumnDefinitions="*,240" ColumnSpacing="22" IsVisible="False">
+        <Border Classes="glass-surface" Background="{DynamicResource GlassPanelBrush}"
+                BorderBrush="{DynamicResource PanelBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="28"
+                Padding="24">
+          <Border Classes="glass-surface" Background="{DynamicResource GlassCardBrush}"
+                    BorderBrush="{DynamicResource CardBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="22"
+                    Margin="0,54,0,0"
+                    Padding="16">
+              <Grid RowDefinitions="Auto,*" RowSpacing="12">
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock Text="PDFファイル"
+                             FontSize="20"
+                             FontWeight="Bold"
+                             VerticalAlignment="Center" />
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                    <Button Classes="small-action" Content="追加" Click="OnAddPdfFilesClick" />
+                    <Button Classes="small-action" Content="削除" Click="OnRemovePdfFilesClick" />
+                    <Button Classes="small-action" Content="すべて削除" Click="OnClearPdfFilesClick" />
+                  </StackPanel>
+                </Grid>
+
+                <Grid Grid.Row="1">
+                  <ListBox x:Name="PdfFilesList" Classes="file-drop"
+                           SelectionMode="Multiple">
+                    <ListBox.ItemTemplate>
+                      <DataTemplate>
+                        <StackPanel Margin="10,7">
+                          <TextBlock Text="{Binding DisplayName}"
+                                     FontWeight="SemiBold"
+                                     TextTrimming="CharacterEllipsis" />
+                          <TextBlock Text="{Binding Folder}"
+                                     FontSize="12"
+                                     Foreground="{DynamicResource TextMutedBrush}"
+                                     TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                      </DataTemplate>
+                    </ListBox.ItemTemplate>
+                  </ListBox>
+                  <TextBlock x:Name="PdfFilesEmptyHint"
+                             Text="「追加」ボタンをクリックするか、PDFファイルをドロップ"
+                             Foreground="{DynamicResource TextSubtleBrush}"
+                             FontSize="15"
+                             FontWeight="SemiBold"
+                             HorizontalAlignment="Center"
+                             VerticalAlignment="Center"
+                             IsHitTestVisible="False" />
+                </Grid>
+              </Grid>
+          </Border>
+        </Border>
+
+        <Border Classes="glass-surface settings-panel" Grid.Column="1"
+                Background="{DynamicResource GlassPanelBrush}"
+                BorderBrush="{DynamicResource PanelBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="28"
+                Padding="14,2"
+                ClipToBounds="True">
+          <Grid x:Name="PdfOutputSettingsViewport">
+            <ScrollViewer x:Name="PdfOutputSettingsScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+              <StackPanel Margin="0,12" Spacing="14">
+                <TextBlock Text="出力設定"
+                           FontSize="22"
+                           FontWeight="Bold"
+                           HorizontalAlignment="Center" />
+
+                <Border Classes="glass-surface settings-card" Background="{DynamicResource GlassCardBrush}" CornerRadius="14" Padding="10" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1">
+                  <StackPanel Spacing="8">
+                    <TextBlock Classes="label" Text="画像形式" HorizontalAlignment="Center" />
+                    <ComboBox x:Name="PdfFormatCombo" SelectedIndex="0" HorizontalAlignment="Stretch">
+                      <ComboBoxItem Content="PNG" />
+                      <ComboBoxItem Content="JPEG" />
+                    </ComboBox>
+                  </StackPanel>
+                </Border>
+
+                <Border Classes="glass-surface settings-card" Background="{DynamicResource GlassCardBrush}" CornerRadius="14" Padding="10" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1">
+                  <StackPanel Spacing="8">
+                    <TextBlock Classes="label" Text="変換するページ" HorizontalAlignment="Center" />
+                    <TextBox Classes="settings-input" x:Name="PdfPageRangeTextBox" Watermark="空欄ですべて／例: 1,3,5-7" />
+                    <TextBlock Text="PDFの先頭を1ページ目として指定します。"
+                               Foreground="{DynamicResource TextMutedBrush}"
+                               FontSize="12"
+                               TextWrapping="Wrap" />
+                  </StackPanel>
+                </Border>
+
+                <Border Classes="glass-surface settings-card" Background="{DynamicResource GlassCardBrush}" CornerRadius="14" Padding="10" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1">
+                  <StackPanel Spacing="9">
+                    <TextBlock Classes="label" Text="解像度" HorizontalAlignment="Center" />
+                    <Border x:Name="PdfDpiSliderSwitch"
+                            Width="212"
+                            Height="32"
+                            HorizontalAlignment="Center"
+                            Background="Transparent"
+                            Focusable="True"
+                            Cursor="Hand"
+                            AutomationProperties.Name="解像度"
+                            AutomationProperties.HelpText="左右キーまたはドラッグで、普通、高画質、超高画質から選択します">
+                      <Grid x:Name="PdfDpiSliderRoot"
+                            Width="196"
+                            Height="28"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center">
+                        <Border x:Name="PdfDpiTrack"
+                                Width="196"
+                                Height="24"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                CornerRadius="12"
+                                Background="{DynamicResource PdfDpiTrackBrush}"
+                                BorderBrush="{DynamicResource ModeTrackBorderBrush}"
+                                BorderThickness="1"
+                                ClipToBounds="True">
+                          <Panel>
+                            <Border x:Name="PdfDpiRange"
+                                    Width="14"
+                                    Height="24"
+                                    HorizontalAlignment="Left"
+                                    VerticalAlignment="Center"
+                                    CornerRadius="12,0,0,12"
+                                    Background="{DynamicResource GlassAccentBrush}">
+                              <Border.Transitions>
+                                <Transitions>
+                                  <DoubleTransition Property="Width"
+                                                    Duration="0:0:0.3"
+                                                    Easing="0.23,1,0.32,1" />
+                                </Transitions>
+                              </Border.Transitions>
+                            </Border>
+                          </Panel>
+                        </Border>
+
+                        <Border x:Name="PdfDpiTickNormal"
+                                Classes="resolution-tick selected"
+                                HorizontalAlignment="Left"
+                                VerticalAlignment="Center"
+                                Margin="11,0,0,0"
+                                IsHitTestVisible="False" />
+                        <Border x:Name="PdfDpiTickHigh"
+                                Classes="resolution-tick"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                IsHitTestVisible="False" />
+                        <Border x:Name="PdfDpiTickUltra"
+                                Classes="resolution-tick"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Center"
+                                Margin="0,0,11,0"
+                                IsHitTestVisible="False" />
+
+                        <Border x:Name="PdfDpiThumb"
+                                Width="30"
+                                Height="30"
+                                HorizontalAlignment="Left"
+                                VerticalAlignment="Center"
+                                CornerRadius="15"
+                                Background="{DynamicResource PdfDpiThumbBrush}"
+                                BorderBrush="{DynamicResource PdfDpiThumbBorderBrush}"
+                                BorderThickness="1"
+                                BoxShadow="0 1 6 0 #26000000"
+                                IsHitTestVisible="False">
+                          <Border.RenderTransform>
+                            <TranslateTransform X="0">
+                              <TranslateTransform.Transitions>
+                                <Transitions>
+                                  <DoubleTransition Property="X"
+                                                    Duration="0:0:0.3"
+                                                    Easing="0.23,1,0.32,1" />
+                                </Transitions>
+                              </TranslateTransform.Transitions>
+                            </TranslateTransform>
+                          </Border.RenderTransform>
+                        </Border>
+                      </Grid>
+                    </Border>
+
+                    <TextBlock x:Name="PdfDpiCurrentHint"
+                               Text="普通 · 200 dpi"
+                               Foreground="{DynamicResource TextMutedBrush}"
+                               FontSize="13"
+                               FontWeight="SemiBold"
+                               HorizontalAlignment="Center" />
+                  </StackPanel>
+                </Border>
+
+                <Border Classes="glass-surface settings-card" Background="{DynamicResource GlassCardBrush}" CornerRadius="14" Padding="10" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1">
+                  <StackPanel Spacing="8">
+                    <TextBlock Classes="label" Text="出力先フォルダ" HorizontalAlignment="Center" />
+                    <TextBox Classes="settings-input" x:Name="PdfOutputFolderTextBox" Watermark="保存先フォルダ" />
+                    <Button Classes="small-action" Content="選択" Click="OnSelectPdfOutputFolderClick" />
+                  </StackPanel>
+                </Border>
+
+                <Border Classes="glass-surface settings-card" Background="{DynamicResource GlassCardBrush}" CornerRadius="14" Padding="10" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1">
+                  <StackPanel Spacing="8">
+                    <TextBlock Classes="label" Text="書き出しファイル名（元ファイル名を自動付加）" HorizontalAlignment="Center" />
+                    <TextBox Classes="settings-input" x:Name="PdfOutputBaseNameTextBox" Watermark="例: output" />
+                    <TextBlock Text="複数ページは _page001 を付けて保存します。"
+                               Foreground="{DynamicResource TextMutedBrush}"
+                               FontSize="12"
+                               TextWrapping="Wrap" />
+                  </StackPanel>
+                </Border>
+
+              </StackPanel>
+            </ScrollViewer>
+          </Grid>
+        </Border>
+      </Grid>
+
+      <Grid x:Name="ImagePanel" ColumnDefinitions="*,240" ColumnSpacing="22" IsVisible="False">
+        <Border Classes="glass-surface" Background="{DynamicResource GlassPanelBrush}"
+                BorderBrush="{DynamicResource PanelBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="28"
+                Padding="24">
+          <Border Classes="glass-surface" Background="{DynamicResource GlassCardBrush}"
+                    BorderBrush="{DynamicResource CardBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="22"
+                    Margin="0,54,0,0"
+                    Padding="16">
+              <Grid RowDefinitions="Auto,*,Auto" RowSpacing="12">
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock Text="画像ファイル"
+                             FontSize="20"
+                             FontWeight="Bold"
+                             VerticalAlignment="Center" />
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                    <Button Classes="small-action" Content="追加" Click="OnAddImageFilesClick" />
+                    <Button Classes="small-action" Content="削除" Click="OnRemoveImageFilesClick" />
+                    <Button Classes="small-action" Content="すべて削除" Click="OnClearImageFilesClick" />
+                  </StackPanel>
+                </Grid>
+
+                <ListBox x:Name="ImageFilesList" Classes="file-drop"
+                         Grid.Row="1"
+                         SelectionMode="Multiple">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate>
+                      <StackPanel Margin="10,7">
+                        <TextBlock Text="{Binding DisplayName}"
+                                   FontWeight="SemiBold"
+                                   TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Folder}"
+                                   FontSize="12"
+                                   Foreground="{DynamicResource TextMutedBrush}"
+                                   TextTrimming="CharacterEllipsis" />
+                      </StackPanel>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+
+                <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                  <Button Classes="small-action" Content="上へ" Click="OnMoveImageUpClick" />
+                  <Button Classes="small-action" Content="下へ" Click="OnMoveImageDownClick" />
+                  <TextBlock Text="「追加」ボタンをクリックするか、画像ファイルをドロップ"
+                             Foreground="{DynamicResource TextSubtleBrush}"
+                             FontSize="15"
+                             FontWeight="SemiBold"
+                             VerticalAlignment="Center"
+                             Margin="10,0,0,0" />
+                </StackPanel>
+              </Grid>
+          </Border>
+        </Border>
+
+        <Border Classes="glass-surface settings-panel" Grid.Column="1"
+                Background="{DynamicResource GlassPanelBrush}"
+                BorderBrush="{DynamicResource PanelBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="28"
+                Padding="14"
+                ClipToBounds="True">
+          <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="14">
+              <TextBlock Text="PDF設定"
+                         FontSize="22"
+                         FontWeight="Bold"
+                         HorizontalAlignment="Center" />
+
+              <Border Classes="glass-surface settings-card" Background="{DynamicResource GlassCardBrush}" CornerRadius="14" Padding="10" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1">
+                <StackPanel Spacing="8">
+                  <TextBlock Classes="label" Text="ページサイズ" HorizontalAlignment="Center" />
+                  <ComboBox x:Name="ImagePageModeCombo" SelectedIndex="0" HorizontalAlignment="Stretch">
+                    <ComboBoxItem Content="A4縦" />
+                    <ComboBoxItem Content="A4横" />
+                    <ComboBoxItem Content="画像サイズに合わせる" />
+                  </ComboBox>
+                </StackPanel>
+              </Border>
+
+              <Border Classes="glass-surface settings-card" Background="{DynamicResource GlassCardBrush}" CornerRadius="14" Padding="10" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1">
+                <CheckBox x:Name="ImageMarginCheckBox"
+                          Content="余白あり"
+                          HorizontalAlignment="Center" />
+              </Border>
+
+              <Border Classes="glass-surface settings-card" Background="{DynamicResource GlassCardBrush}" CornerRadius="14" Padding="10" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1">
+                <StackPanel Spacing="8">
+                  <TextBlock Classes="label" Text="出力PDF" HorizontalAlignment="Center" />
+                  <TextBox Classes="settings-input" x:Name="ImageOutputPdfTextBox" Watermark="保存先とPDF名" />
+                  <Button Classes="small-action" Content="選択" Click="OnSelectImageOutputPdfClick" />
+                  <TextBlock Classes="label" Text="書き出しファイル名（元ファイル名を自動付加）" HorizontalAlignment="Center" Margin="0,8,0,0" />
+                  <TextBox Classes="settings-input" x:Name="ImageOutputBaseNameTextBox" Watermark="例: converted_images" />
+                  <Button x:Name="ImageProperties" Classes="small-action" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="文書情報を編集" Click="OnEditProperties" />
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </ScrollViewer>
+        </Border>
+      </Grid>
+
+      <Grid x:Name="DirectionSelectorHost"
+            ColumnDefinitions="*,240"
+            ColumnSpacing="22"
+            IsVisible="False"
+            Panel.ZIndex="10">
+        <Border x:Name="DirectionSelectorSwitch"
+                Grid.Column="0"
+                Width="270"
+                Height="46"
+                Margin="0,20,0,0"
+                CornerRadius="23"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Top"
+                Background="Transparent"
+                BorderBrush="Transparent"
+                BorderThickness="0"
+                Cursor="Hand"
+                AutomationProperties.Name="変換方向"
+                AutomationProperties.HelpText="クリックまたは左右へドラッグして変換方向を切り替えます"
+                AutomationProperties.ControlTypeOverride="Group"
+                KeyDown="OnDirectionSelectorKeyDown">
+          <Grid Width="266" Height="46" ColumnDefinitions="133,133">
+            <Border x:Name="DirectionSelectorTrack" Grid.ColumnSpan="2"
+                    Height="43"
+                    Margin="1,0"
+                    CornerRadius="21.5"
+                    Background="{DynamicResource ModeTrackBrush}"
+                    BorderBrush="{DynamicResource ModeTrackBorderBrush}"
+                    BorderThickness="0"
+                    IsHitTestVisible="False" />
+            <Border x:Name="DirectionSelectionPill"
+                    Width="134"
+                    Height="47"
+                    Margin="-0.5,0,0,0"
+                    HorizontalAlignment="Left"
+                    CornerRadius="23.5"
+                    Background="{DynamicResource ModePillBrush}"
+                    BorderBrush="{DynamicResource ModePillBorderBrush}"
+                    BorderThickness="1"
+                    BoxShadow="0 1 6 0 #0D000000"
+                    IsHitTestVisible="False">
+              <Border.RenderTransform>
+                <TranslateTransform X="0">
+                  <TranslateTransform.Transitions>
+                    <Transitions>
+                      <DoubleTransition Property="X"
+                                        Duration="0:0:0.5"
+                                        Easing="0.18,0.89,0.22,1.04" />
+                    </Transitions>
+                  </TranslateTransform.Transitions>
+                </TranslateTransform>
+              </Border.RenderTransform>
+            </Border>
+
+            <Grid x:Name="DirectionSelectorButtons" Grid.ColumnSpan="2" ColumnDefinitions="133,133">
+              <RadioButton x:Name="PdfToImageDirectionButton"
+                           Grid.Column="0"
+                           Classes="direction-segment"
+                           GroupName="ConversionDirection"
+                           IsChecked="True"
+                           AutomationProperties.Name="PDFから画像"
+                           AutomationProperties.HelpText="PDFを画像へ変換する画面を表示します"
+                           Click="OnPdfToImageDirectionClick">
+                <TextBlock x:Name="PdfToImageDirectionLabel" Text="PDF → 画像">
+                  <TextBlock.RenderTransform>
+                    <TranslateTransform X="0" />
+                  </TextBlock.RenderTransform>
+                </TextBlock>
+              </RadioButton>
+              <RadioButton x:Name="ImageToPdfDirectionButton"
+                           Grid.Column="1"
+                           Classes="direction-segment"
+                           GroupName="ConversionDirection"
+                           AutomationProperties.Name="画像からPDF"
+                           AutomationProperties.HelpText="画像をPDFへ変換する画面を表示します"
+                           Click="OnImageToPdfDirectionClick">
+                <TextBlock x:Name="ImageToPdfDirectionLabel" Text="画像 → PDF">
+                  <TextBlock.RenderTransform>
+                    <TranslateTransform X="0" />
+                  </TextBlock.RenderTransform>
+                </TextBlock>
+              </RadioButton>
+            </Grid>
+          </Grid>
+        </Border>
+      </Grid>
+
+      <Grid x:Name="PdfToolsPanel" ColumnDefinitions="*,240" ColumnSpacing="22" IsVisible="True">
+        <Border Classes="glass-surface" Background="{DynamicResource GlassPanelBrush}"
+                BorderBrush="{DynamicResource PanelBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="28"
+                Padding="22">
+          <Grid RowDefinitions="Auto,116,Auto,Auto,*" RowSpacing="12">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel>
+                <TextBlock Text="PDFファイル"
+                           FontSize="22"
+                           FontWeight="Bold" />
+                <TextBlock Text="結合する順番で並べます。分割やページ削除にも使います。"
+                           Foreground="{DynamicResource TextMutedBrush}"
+                           Margin="0,4,0,0" />
+              </StackPanel>
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                <Button Classes="small-action" Content="追加" Click="OnAddPdfFilesClick" />
+                <Button Classes="small-action" Content="削除" Click="OnRemovePdfFilesClick" />
+                <Button Classes="small-action" Content="すべて削除" Click="OnClearPdfFilesClick" />
+              </StackPanel>
+            </Grid>
+
+            <Grid Grid.Row="1">
+              <ListBox x:Name="PdfToolFilesList" Classes="file-drop"
+                       SelectionMode="Multiple">
+                <ListBox.ItemTemplate>
+                  <DataTemplate>
+                    <StackPanel Margin="10,7">
+                      <TextBlock Text="{Binding DisplayName}"
+                                 FontWeight="SemiBold"
+                                 TextTrimming="CharacterEllipsis" />
+                      <TextBlock Text="{Binding Folder}"
+                                 FontSize="12"
+                                 Foreground="{DynamicResource TextMutedBrush}"
+                                 TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+              <TextBlock x:Name="PdfToolFilesEmptyHint"
+                         Text="「追加」ボタンをクリックするか、PDFファイルをドロップ"
+                         Foreground="{DynamicResource TextMutedBrush}"
+                         HorizontalAlignment="Center"
+                         VerticalAlignment="Center"
+                         IsHitTestVisible="False" />
+            </Grid>
+
+            <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8">
+              <Button Classes="small-action" Content="上へ" Click="OnMovePdfUpClick" />
+              <Button Classes="small-action" Content="下へ" Click="OnMovePdfDownClick" />
+            </StackPanel>
+
+            <Grid Grid.Row="3" ColumnDefinitions="*,Auto" Margin="0,8,0,0">
+              <StackPanel>
+                <TextBlock Text="ページプレビュー"
+                           FontSize="18"
+                           FontWeight="Bold" />
+                <TextBlock x:Name="PdfPreviewHelpText"
+                           Text="PDFを追加すると、ページの見た目を確認できます。"
+                           Foreground="{DynamicResource TextMutedBrush}"
+                           FontSize="12"
+                           Margin="0,3,0,0" />
+              </StackPanel>
+              <Border x:Name="PdfPreviewSelectorSwitch"
+                      Grid.Column="1"
+                      Width="164"
+                      Height="38"
+                      CornerRadius="19"
+                      VerticalAlignment="Bottom"
+                      Background="Transparent"
+                      BorderBrush="Transparent"
+                      BorderThickness="0"
+                      Cursor="Hand"
+                      AutomationProperties.Name="ページプレビューの表示形式"
+                      AutomationProperties.HelpText="クリックまたは左右へドラッグして表示形式を切り替えます"
+                      AutomationProperties.ControlTypeOverride="Group">
+                <Grid Width="160" Height="38" ColumnDefinitions="80,80">
+                  <Border x:Name="PdfPreviewSelectorTrack" Grid.ColumnSpan="2"
+                          Height="36"
+                          Margin="1,0"
+                          CornerRadius="18"
+                          Background="{DynamicResource ModeTrackBrush}"
+                          BorderBrush="{DynamicResource ModeTrackBorderBrush}"
+                          BorderThickness="0"
+                          IsHitTestVisible="False" />
+                  <Border x:Name="PdfPreviewSelectionPill"
+                          Width="89"
+                          Height="39"
+                          Margin="-0.5,0,0,0"
+                          HorizontalAlignment="Left"
+                          CornerRadius="19.5"
+                          Background="{DynamicResource ModePillBrush}"
+                          BorderBrush="{DynamicResource ModePillBorderBrush}"
+                          BorderThickness="1"
+                          BoxShadow="0 1 6 0 #0D000000"
+                          IsHitTestVisible="False">
+                    <Border.RenderTransform>
+                      <TranslateTransform X="0">
+                        <TranslateTransform.Transitions>
+                          <Transitions>
+                            <DoubleTransition Property="X"
+                                              Duration="0:0:0.5"
+                                              Easing="0.18,0.89,0.22,1.04" />
+                          </Transitions>
+                        </TranslateTransform.Transitions>
+                      </TranslateTransform>
+                    </Border.RenderTransform>
+                  </Border>
+
+                  <Grid x:Name="PdfPreviewSelectorButtons" Grid.ColumnSpan="2" ColumnDefinitions="80,80">
+                    <RadioButton x:Name="PdfPreviewIconButton"
+                                 Grid.Column="0"
+                                 Classes="preview-segment"
+                                 GroupName="PdfPreviewDisplay"
+                                 IsChecked="True"
+                                 AutomationProperties.Name="アイコン表示"
+                                 Click="OnPdfPreviewIconClick">
+                      <TextBlock x:Name="PdfPreviewIconLabel" Text="アイコン">
+                        <TextBlock.RenderTransform>
+                          <TranslateTransform X="4" />
+                        </TextBlock.RenderTransform>
+                      </TextBlock>
+                    </RadioButton>
+                    <RadioButton x:Name="PdfPreviewListButton"
+                                 Grid.Column="1"
+                                 Classes="preview-segment"
+                                 GroupName="PdfPreviewDisplay"
+                                 AutomationProperties.Name="リスト表示"
+                                 Click="OnPdfPreviewListClick">
+                      <TextBlock x:Name="PdfPreviewListLabel" Text="リスト">
+                        <TextBlock.RenderTransform>
+                          <TranslateTransform X="-4" />
+                        </TextBlock.RenderTransform>
+                      </TextBlock>
+                    </RadioButton>
+                  </Grid>
+                </Grid>
+              </Border>
+            </Grid>
+
+            <Border x:Name="PdfPreviewSurface" Classes="glass-surface" Grid.Row="4"
+                    Background="{DynamicResource GlassCardBrush}"
+                    BorderBrush="{DynamicResource CardBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="18"
+                    ClipToBounds="True">
+              <Grid>
+                <ScrollViewer x:Name="PdfPagePreviewThumbnailScroll"
+                              VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled">
+                  <ItemsControl x:Name="PdfPagePreviewThumbnailItems">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate>
+                        <WrapPanel />
+                      </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <Border Width="150"
+                                Classes="pdf-page-card"
+                                Classes.page-selection="{Binding IsPageSelectionVisible}"
+                                Background="{DynamicResource GlassCardBrush}"
+                                BorderBrush="{DynamicResource CardBorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="12">
+                          <StackPanel Spacing="6">
+                            <Grid ColumnDefinitions="26,*,26"
+                                  IsVisible="{Binding IsPageSelectionVisible}">
+                              <CheckBox Width="26"
+                                        MinWidth="0"
+                                        MinHeight="30"
+                                        Padding="0"
+                                        AutomationProperties.Name="{Binding SelectionLabel}"
+                                        AutomationProperties.HelpText="{Binding PageLabel}"
+                                        IsChecked="{Binding IsPageSelected}"
+                                        Checked="OnPdfPreviewPageSelectionChanged"
+                                        Unchecked="OnPdfPreviewPageSelectionChanged" />
+                              <TextBlock Grid.Column="1"
+                                         Text="{Binding PageLabel}"
+                                         FontWeight="SemiBold"
+                                         HorizontalAlignment="Center"
+                                         VerticalAlignment="Center" />
+                            </Grid>
+                            <Canvas Classes="pdf-page-thumbnail" Width="126">
+                              <Image Source="{Binding Thumbnail}"
+                                     Width="126"
+                                     Height="{Binding $parent[Canvas].Height}"
+                                     Stretch="Uniform"
+                                     PointerPressed="OnPdfPreviewImagePointerPressed"
+                                     PointerMoved="OnPdfPreviewImagePointerMoved"
+                                     PointerReleased="OnPdfPreviewImagePointerReleased"
+                                     PointerCaptureLost="OnPdfPreviewImagePointerCaptureLost" />
+                              <Ellipse Width="12"
+                                       Height="12"
+                                       Fill="#6A6A6A"
+                                       Stroke="White"
+                                       StrokeThickness="2"
+                                       IsVisible="{Binding HasEditMarker}"
+                                       Canvas.Left="{Binding EditMarkerLeft}"
+                                       Canvas.Top="{Binding EditMarkerTop}" />
+                            </Canvas>
+                            <TextBlock Text="{Binding PageLabel}"
+                                       IsVisible="{Binding !IsPageSelectionVisible}"
+                                       FontWeight="SemiBold"
+                                       HorizontalAlignment="Center" />
+                            <TextBlock Text="{Binding Title}"
+                                       IsVisible="{Binding !IsPageSelectionVisible}"
+                                       FontSize="11"
+                                       Foreground="{DynamicResource TextMutedBrush}"
+                                       TextTrimming="CharacterEllipsis" />
+                          </StackPanel>
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </ScrollViewer>
+
+                <ScrollViewer x:Name="PdfPagePreviewListScroll"
+                              IsVisible="False"
+                              VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled">
+                  <ItemsControl x:Name="PdfPagePreviewListItems">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <Grid ColumnDefinitions="Auto,*,Auto"
+                              Margin="12,9"
+                              PointerPressed="OnPdfPreviewListItemPointerPressed">
+                          <TextBlock Grid.Column="0"
+                                     Text="{Binding PageLabel}"
+                                     Width="72"
+                                     FontWeight="SemiBold"
+                                     VerticalAlignment="Center" />
+                          <StackPanel Grid.Column="1"
+                                      VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Title}"
+                                       FontWeight="SemiBold"
+                                       TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding PdfPath}"
+                                       FontSize="11"
+                                       Foreground="{DynamicResource TextMutedBrush}"
+                                       TextTrimming="CharacterEllipsis" />
+                          </StackPanel>
+                          <CheckBox Grid.Column="2"
+                                    Content="{Binding SelectionLabel}"
+                                    IsVisible="{Binding IsPageSelectionVisible}"
+                                    IsChecked="{Binding IsPageSelected}"
+                                    VerticalAlignment="Center"
+                                    Checked="OnPdfPreviewPageSelectionChanged"
+                                    Unchecked="OnPdfPreviewPageSelectionChanged" />
+                        </Grid>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </ScrollViewer>
+              </Grid>
+            </Border>
+          </Grid>
+        </Border>
+
+        <Border Classes="glass-surface settings-panel" Grid.Column="1"
+                Background="{DynamicResource GlassPanelBrush}"
+                BorderBrush="{DynamicResource PanelBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="28"
+                Padding="16"
+                ClipToBounds="True">
+          <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="14">
+              <TextBlock Text="PDF編集"
+                         FontSize="22"
+                         FontWeight="Bold"
+                         HorizontalAlignment="Center" />
+
+              <Border Classes="glass-surface settings-card" Background="{DynamicResource GlassCardBrush}" CornerRadius="14" Padding="10" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1">
+                <StackPanel Spacing="8">
+                  <TextBlock Classes="label" Text="操作" HorizontalAlignment="Center" />
+                  <ComboBox x:Name="PdfToolOperationCombo"
+                            SelectedIndex="0"
+                            SelectionChanged="OnPdfToolOperationChanged">
+                    <ComboBoxItem Content="複数PDFを結合" />
+                    <ComboBoxItem Content="1ページずつ分割" />
+                    <ComboBoxItem Content="選択ページを削除" />
+                    <ComboBoxItem Content="選択ページのみ出力" />
+                    <ComboBoxItem Content="文字・テキストを追加" />
+                    <ComboBoxItem Content="複数ページを1枚に配置" />
+                    <ComboBoxItem Content="ページを回転" />
+                  </ComboBox>
+                </StackPanel>
+              </Border>
+
+              <StackPanel x:Name="PdfToolOutputPdfPanel">
+                <Border Classes="glass-surface settings-card" Background="{DynamicResource GlassCardBrush}" CornerRadius="14" Padding="10" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1">
+                  <StackPanel Spacing="8">
+                    <TextBlock x:Name="PdfToolOutputPdfLabel"
+                               Classes="label"
+                               Text="出力PDF"
+                               HorizontalAlignment="Center" />
+                    <TextBox Classes="settings-input" x:Name="PdfToolOutputPdfTextBox" Watermark="保存先とPDF名" />
+                    <Button Classes="small-action" Content="選択" Click="OnSelectPdfToolOutputPdfClick" />
+                    <TextBlock Classes="label" Text="書き出しファイル名（元ファイル名を自動付加）" HorizontalAlignment="Center" Margin="0,8,0,0" />
+                    <TextBox Classes="settings-input" x:Name="PdfToolOutputPdfBaseNameTextBox" Watermark="例: output" />
+                    <Button x:Name="EditProperties" Classes="small-action" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="文書情報を編集" Click="OnEditProperties" />
+                  </StackPanel>
+                </Border>
+              </StackPanel>
+
+              <StackPanel x:Name="PdfToolOutputFolderPanel" IsVisible="False">
+                <Border Classes="glass-surface settings-card" Background="{DynamicResource GlassCardBrush}" CornerRadius="14" Padding="10" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1">
+                  <StackPanel Spacing="8">
+                    <TextBlock Classes="label" Text="出力先フォルダ" HorizontalAlignment="Center" />
+                    <TextBox Classes="settings-input" x:Name="PdfToolOutputFolderTextBox" Watermark="保存先フォルダ" />
+                    <Button Classes="small-action" Content="選択" Click="OnSelectPdfToolOutputFolderClick" />
+                    <TextBlock Classes="label" Text="書き出しファイル名（元ファイル名を自動付加）" HorizontalAlignment="Center" Margin="0,8,0,0" />
+                    <TextBox Classes="settings-input" x:Name="PdfToolOutputBaseNameTextBox" Watermark="例: split" />
+                    <Button x:Name="SplitProperties" Classes="small-action" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="文書情報を編集" Click="OnEditProperties" />
+                    <TextBlock Text="分割PDFは _page001 を付けて保存します。"
+                               Foreground="{DynamicResource TextMutedBrush}"
+                               FontSize="12"
+                               TextWrapping="Wrap" />
+                  </StackPanel>
+                </Border>
+              </StackPanel>
+
+              <StackPanel x:Name="PdfPageSelectionPanel" IsVisible="False">
+                <Border Classes="glass-surface settings-card" Background="{DynamicResource GlassCardBrush}" CornerRadius="14" Padding="10" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1">
+                  <StackPanel Spacing="8">
+                    <TextBlock x:Name="PdfPageSelectionLabel" Classes="label" Text="対象ページ" HorizontalAlignment="Center" />
+                    <TextBox Classes="settings-input" x:Name="PdfPageSelectionTextBox" Watermark="例: 1,3,5-7" />
+                    <TextBlock x:Name="PdfPageSelectionHelpText"
+                               Text="ページ番号はPDFの先頭を1ページ目として指定します。"
+                               Foreground="{DynamicResource TextMutedBrush}"
+                               FontSize="12"
+                               TextWrapping="Wrap" />
+                  </StackPanel>
+                </Border>
+              </StackPanel>
+
+              <StackPanel x:Name="PdfSimpleEditPanel" IsVisible="False">
+                <Border Classes="glass-surface settings-card" Background="{DynamicResource GlassCardBrush}" CornerRadius="14" Padding="10" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1">
+                  <StackPanel Spacing="8">
+                    <TextBlock Classes="label" Text="文字・テキストを追加" HorizontalAlignment="Center" />
+                    <TextBlock Text="ページ上をクリックすると拡大編集できます。完了後、開始でまとめて書き出します。"
+                               Foreground="{DynamicResource TextMutedBrush}"
+                               FontSize="12"
+                               TextWrapping="Wrap" />
+                    <TextBlock Text="テキストボックスの追加・移動・サイズ変更は拡大プレビュー上で行います。"
+                               Foreground="{DynamicResource TextMutedBrush}"
+                               FontSize="12"
+                               TextWrapping="Wrap" />
+                  </StackPanel>
+                </Border>
+              </StackPanel>
+
+
+            </StackPanel>
+          </ScrollViewer>
+        </Border>
+      </Grid>
+      <Grid x:Name="OcrPanel" ColumnDefinitions="*,300" ColumnSpacing="22" IsVisible="False">
+        <Border Classes="glass-surface" Background="{DynamicResource GlassPanelBrush}" BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="1" CornerRadius="28" Padding="22">
+          <Grid x:Name="OcrInputPanel" RowDefinitions="Auto,80,Auto,*" RowSpacing="12">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel>
+                <TextBlock Text="OCR化するPDF" FontSize="22" FontWeight="Bold" />
+                <TextBlock Text="PDFごとに文字認識し、検索可能なPDFに保存します。" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Margin="0,4,0,0" TextWrapping="Wrap" />
+              </StackPanel>
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                <Button Classes="small-action" Content="追加" Click="OnAddPdfFilesClick" />
+                <Button Classes="small-action" Content="削除" Click="OnRemovePdfFilesClick" />
+                <Button Classes="small-action" Content="すべて削除" Click="OnClearPdfFilesClick" />
+              </StackPanel>
+            </Grid>
+            <Grid Grid.Row="1">
+              <ListBox x:Name="OcrFilesList" Classes="file-drop" SelectionMode="Multiple" SelectionChanged="OnOcrFilesSelectionChanged">
+                <ListBox.ItemTemplate><DataTemplate><StackPanel Margin="10,7">
+                  <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Text="{Binding Folder}" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" TextTrimming="CharacterEllipsis" />
+                </StackPanel></DataTemplate></ListBox.ItemTemplate>
+              </ListBox>
+              <TextBlock x:Name="OcrFilesEmptyHint" Text="「追加」またはPDFのドロップで、検索可能にする資料を選びます。" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" TextWrapping="Wrap" />
+            </Grid>
+            <Grid Grid.Row="2" ColumnDefinitions="*,Auto">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Classes="small-action" Content="上へ" Click="OnMovePdfUpClick" />
+                <Button Classes="small-action" Content="下へ" Click="OnMovePdfDownClick" />
+              </StackPanel>
+              <Border x:Name="OcrPreviewSelectorSwitch"
+                      Grid.Column="1"
+                      Width="164"
+                      Height="38"
+                      CornerRadius="19"
+                      VerticalAlignment="Bottom"
+                      Background="Transparent"
+                      BorderBrush="Transparent"
+                      BorderThickness="0"
+                      Cursor="Hand"
+                      AutomationProperties.Name="処理前・処理後の表示形式"
+                      AutomationProperties.HelpText="クリックまたは左右へドラッグして表示形式を切り替えます"
+                      AutomationProperties.ControlTypeOverride="Group">
+                <Grid Width="160" Height="38" ColumnDefinitions="80,80">
+                  <Border x:Name="OcrPreviewSelectorTrack" Grid.ColumnSpan="2"
+                          Height="36"
+                          Margin="1,0"
+                          CornerRadius="18"
+                          Background="{DynamicResource ModeTrackBrush}"
+                          BorderBrush="{DynamicResource ModeTrackBorderBrush}"
+                          BorderThickness="0"
+                          IsHitTestVisible="False" />
+                  <Border x:Name="OcrPreviewSelectionPill"
+                          Width="89"
+                          Height="39"
+                          Margin="-0.5,0,0,0"
+                          HorizontalAlignment="Left"
+                          CornerRadius="19.5"
+                          Background="{DynamicResource ModePillBrush}"
+                          BorderBrush="{DynamicResource ModePillBorderBrush}"
+                          BorderThickness="1"
+                          BoxShadow="0 1 6 0 #0D000000"
+                          IsHitTestVisible="False">
+                    <Border.RenderTransform>
+                      <TranslateTransform X="0">
+                        <TranslateTransform.Transitions>
+                          <Transitions>
+                            <DoubleTransition Property="X"
+                                              Duration="0:0:0.5"
+                                              Easing="0.18,0.89,0.22,1.04" />
+                          </Transitions>
+                        </TranslateTransform.Transitions>
+                      </TranslateTransform>
+                    </Border.RenderTransform>
+                  </Border>
+
+                  <Grid x:Name="OcrPreviewSelectorButtons" Grid.ColumnSpan="2" ColumnDefinitions="80,80">
+                    <RadioButton x:Name="OcrPreviewIconButton"
+                                 Grid.Column="0"
+                                 Classes="preview-segment"
+                                 GroupName="OcrPreviewDisplay"
+                                 IsChecked="True"
+                                 AutomationProperties.Name="アイコン表示"
+                                 Click="OnOcrPreviewIconClick">
+                      <TextBlock x:Name="OcrPreviewIconLabel" Text="アイコン">
+                        <TextBlock.RenderTransform>
+                          <TranslateTransform X="4" />
+                        </TextBlock.RenderTransform>
+                      </TextBlock>
+                    </RadioButton>
+                    <RadioButton x:Name="OcrPreviewListButton"
+                                 Grid.Column="1"
+                                 Classes="preview-segment"
+                                 GroupName="OcrPreviewDisplay"
+                                 AutomationProperties.Name="リスト表示"
+                                 Click="OnOcrPreviewListClick">
+                      <TextBlock x:Name="OcrPreviewListLabel" Text="リスト">
+                        <TextBlock.RenderTransform>
+                          <TranslateTransform X="-4" />
+                        </TextBlock.RenderTransform>
+                      </TextBlock>
+                    </RadioButton>
+                  </Grid>
+                </Grid>
+              </Border>
+            </Grid>
+            <Grid Grid.Row="3" ColumnDefinitions="*,*" ColumnSpacing="14" Margin="0,8,0,0">
+              <Grid Grid.Column="0" RowDefinitions="Auto,Auto,*" RowSpacing="8">
+                <TextBlock Text="処理前" FontSize="18" FontWeight="Bold" />
+                <Grid Grid.Row="1" ColumnDefinitions="*,Auto">
+                  <TextBlock x:Name="OcrBeforeHint" Text="PDFを選択してください。" Foreground="{DynamicResource TextMutedBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,0,8,0" />
+
+                </Grid>
+                <Border x:Name="OcrBeforePreviewSurface" Classes="glass-surface" Grid.Row="2" Background="{DynamicResource GlassCardBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="18" ClipToBounds="True">
+                  <Grid>
+                    <ScrollViewer x:Name="OcrBeforeIconScroll" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                      <ItemsControl x:Name="OcrBeforeIconItems">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate><DataTemplate>
+                          <Button Classes="small-action" Margin="8" Padding="8" CornerRadius="12" Background="{DynamicResource GlassCardBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" Click="OnOcrPreviewOpenClick" AutomationProperties.Name="{Binding PageLabel}">
+                            <StackPanel Width="126" Spacing="6">
+                              <Grid Width="126" Height="150" ClipToBounds="True">
+                                <Image Source="{Binding Thumbnail}" Width="126" Height="150" Stretch="Uniform" />
+                                <views:OcrScanOverlay Position="{Binding OcrScanPosition}" IsHitTestVisible="False" />
+                              </Grid>
+                              <TextBlock Text="{Binding PageLabel}" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                              <TextBlock Text="{Binding Title}" FontSize="11" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                          </Button>
+                        </DataTemplate></ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </ScrollViewer>
+                    <ScrollViewer x:Name="OcrBeforeListScroll" IsVisible="False" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                      <ItemsControl x:Name="OcrBeforeListItems">
+                        <ItemsControl.ItemTemplate><DataTemplate>
+                          <Button Classes="small-action" CornerRadius="12" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Margin="8,6" Padding="8" Click="OnOcrPreviewOpenClick" AutomationProperties.Name="{Binding PageLabel}">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                              <Grid Width="38" Height="48" ClipToBounds="True">
+                                <Image Source="{Binding Thumbnail}" Width="38" Height="48" Stretch="Uniform" />
+                                <views:OcrScanOverlay Position="{Binding OcrScanPosition}" IsHitTestVisible="False" />
+                              </Grid>
+                              <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding PageLabel}" FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding Title}" FontSize="11" TextTrimming="CharacterEllipsis" />
+                              </StackPanel>
+                            </Grid>
+                          </Button>
+                        </DataTemplate></ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </ScrollViewer>
+                  </Grid>
+                </Border>
+              </Grid>
+              <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*" RowSpacing="8">
+                <TextBlock Text="処理後" FontSize="18" FontWeight="Bold" />
+                <Grid Grid.Row="1" ColumnDefinitions="*,Auto">
+                  <TextBlock x:Name="OcrAfterHint" Text="OCR処理後に表示します。" Foreground="{DynamicResource TextMutedBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,0,8,0" />
+
+                </Grid>
+                <Border x:Name="OcrAfterPreviewSurface" Classes="glass-surface" Grid.Row="2" Background="{DynamicResource GlassCardBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="18" ClipToBounds="True">
+                  <Grid>
+                    <ScrollViewer x:Name="OcrAfterIconScroll" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                      <ItemsControl x:Name="OcrAfterIconItems">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate><DataTemplate>
+                          <Grid Margin="8">
+                            <views:OcrResultOverlay Position="{Binding OcrResultPosition}" IsHitTestVisible="False" />
+                            <Button Classes="small-action" Margin="0" Padding="8" CornerRadius="12" Background="{DynamicResource GlassCardBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" Click="OnOcrPreviewOpenClick" AutomationProperties.Name="{Binding PageLabel}">
+                              <StackPanel Width="126" Spacing="6">
+                                <Grid Width="126" Height="150" ClipToBounds="True">
+                                  <Image Source="{Binding Thumbnail}" Width="126" Height="150" Stretch="Uniform" />
+                                </Grid>
+                                <TextBlock Text="{Binding PageLabel}" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                                <TextBlock Text="{Binding Title}" FontSize="11" TextTrimming="CharacterEllipsis" />
+                              </StackPanel>
+                            </Button>
+                            <views:OcrCompletionBadge IsHitTestVisible="False" />
+                          </Grid>
+                        </DataTemplate></ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </ScrollViewer>
+                    <ScrollViewer x:Name="OcrAfterListScroll" IsVisible="False" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                      <ItemsControl x:Name="OcrAfterListItems">
+                        <ItemsControl.ItemTemplate><DataTemplate>
+                          <Grid Margin="8,6">
+                            <views:OcrResultOverlay Position="{Binding OcrResultPosition}" IsHitTestVisible="False" />
+                            <Button Classes="small-action" CornerRadius="12" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Margin="0" Padding="8" Click="OnOcrPreviewOpenClick" AutomationProperties.Name="{Binding PageLabel}">
+                              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                <Grid Width="38" Height="48" ClipToBounds="True">
+                                  <Image Source="{Binding Thumbnail}" Width="38" Height="48" Stretch="Uniform" />
+                                </Grid>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                  <TextBlock Text="{Binding PageLabel}" FontWeight="SemiBold" />
+                                  <TextBlock Text="{Binding Title}" FontSize="11" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                              </Grid>
+                            </Button>
+                            <views:OcrCompletionBadge IsHitTestVisible="False" />
+                          </Grid>
+                        </DataTemplate></ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </ScrollViewer>
+                  </Grid>
+                </Border>
+              </Grid>
+            </Grid>
+          </Grid>
+        </Border>
+        <Border Classes="glass-surface settings-panel" Grid.Column="1" Background="{DynamicResource GlassPanelBrush}" BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="1" CornerRadius="28" Padding="16,2" ClipToBounds="True">
+          <Grid x:Name="OcrSettingsViewport">
+            <ScrollViewer x:Name="OcrSettingsScroll" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+              <StackPanel x:Name="OcrSettingsPanel" Margin="0,14" Spacing="14">
+                <TextBlock Text="PDFのOCR処理" FontSize="22" FontWeight="Bold" HorizontalAlignment="Center" />
+                <TextBlock x:Name="OcrEngineDescription" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" />
+                <Border Classes="glass-surface settings-card" Background="{DynamicResource GlassCardBrush}" CornerRadius="14" Padding="12" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1">
+                  <StackPanel Spacing="8"><TextBlock Classes="label" Text="PDFの言語" />
+                    <RadioButton x:Name="OcrHorizontalChoice" Content="日本語（横書き）" GroupName="OcrReading" IsChecked="True" />
+                    <RadioButton x:Name="OcrVerticalChoice" Content="日本語（縦書き）" GroupName="OcrReading" />
+                    <RadioButton x:Name="OcrEnglishChoice" Content="英語" GroupName="OcrReading" />
+                    <RadioButton x:Name="OcrMixedChoice" Content="日本語・英語 混在" GroupName="OcrReading" />
+                  </StackPanel>
+                </Border>
+                <Border Classes="glass-surface settings-card" Background="{DynamicResource GlassCardBrush}" CornerRadius="14" Padding="12" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1">
+                  <StackPanel Spacing="8"><TextBlock Classes="label" Text="認識するページ" />
+                    <TextBox Classes="settings-input" x:Name="OcrPagesTextBox" Watermark="空欄ですべて／例：1,3,5-7" />
+                    <Button Classes="small-action" Content="全ページに戻す" Click="OnOcrAllPagesClick" />
+                    <TextBlock Text="一覧のすべてのPDFに同じ指定を使います。対象外のページもPDFに残します。プレビューの表示ページとは別の設定です。" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextMutedBrush}" />
+                  </StackPanel>
+                </Border>
+                <Border Classes="glass-surface settings-card" Background="{DynamicResource GlassCardBrush}" CornerRadius="14" Padding="12" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1">
+                  <StackPanel Spacing="8"><TextBlock Classes="label" Text="PDFの保存先" />
+                    <TextBox Classes="settings-input" x:Name="OcrOutputFolderTextBox" Watermark="保存先フォルダ" />
+                    <Button Classes="small-action" Content="保存先を選択" Click="OnOcrOutputFolderClick" />
+                    <TextBlock Text="元ファイル名_OCR.pdfで保存します。同名の出力は連番を付けて残します。" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextMutedBrush}" />
+                    <Button x:Name="OcrProperties" Classes="small-action" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="文書情報を編集" Click="OnEditProperties" />
+                  </StackPanel>
+                </Border>
+                <TextBlock Text="原本の見た目を保ち、検索・選択・コピーできる文字を追加します。既に文字を持つページはそのまま残します。認識結果は原本と照合してください。" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextMutedBrush}" />
+                <Button Content="使用ライセンス" Click="OnOcrLicensesClick" />
+              </StackPanel>
+            </ScrollViewer>
+          </Grid>
+        </Border>
+      </Grid>
+    </Grid>
+
+    <Grid x:Name="ActionFooter" Grid.Row="2" ZIndex="20" ClipToBounds="False" ColumnDefinitions="*,240,Auto" Margin="34,0,34,24" ColumnSpacing="22">
+      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+        <Button x:Name="SaveWork" Classes="small-action" Click="OnSaveWork" ToolTip.Tip="通常画面の作業を上書き保存（⌘S / Ctrl+S）" AutomationProperties.Name="作業を保存">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <Path Width="15" Height="15" Stretch="Uniform" Stroke="{DynamicResource TextStrongBrush}" StrokeThickness="1.5" StrokeJoin="Round" Data="M 2,2 H 12 L 16,6 V 16 H 2 Z M 5,2 V 6 H 11 V 2 M 5,16 V 10 H 13 V 16"/>
+            <TextBlock Text="作業を保存"/>
+          </StackPanel>
+        </Button>
+        <Button x:Name="OpenWork" Classes="small-action" Click="OnOpenWork" Content="作業を開く"/>
+      </StackPanel>
+      <StackPanel Spacing="10" VerticalAlignment="Center">
+        <Button x:Name="CancelConversionButton" Content="処理を中止" IsVisible="False" Click="OnCancelConversionClick" />
+        <ProgressBar x:Name="MainProgressBar"
+                     Minimum="0"
+                     Maximum="100"
+                     Height="22"
+                     CornerRadius="12" />
+        <TextBlock x:Name="StatusText"
+                   Text=""
+                   Foreground="{DynamicResource TextMutedBrush}"
+                   FontSize="15"
+                   IsVisible="False" />
+      </StackPanel>
+
+      <Grid Grid.Column="1">
+        <Button x:Name="StartPdfButton"
+                Classes="primary start-glass"
+                Content="開始"
+                HorizontalAlignment="Stretch"
+                VerticalAlignment="Top"
+                IsVisible="False"
+                Click="OnStartPdfConversionClick" />
+        <Button x:Name="StartImageButton"
+                Classes="primary start-glass"
+                Content="開始"
+                HorizontalAlignment="Stretch"
+                VerticalAlignment="Top"
+                IsVisible="False"
+                Click="OnStartImageConversionClick" />
+        <Button x:Name="StartOcrButton" Classes="primary start-glass" Content="開始" HorizontalAlignment="Stretch" VerticalAlignment="Top" IsVisible="False" Click="OnOfflineOcrClick" />
+        <Button x:Name="StartPdfToolButton"
+                Classes="primary start-glass"
+                Content="開始"
+                HorizontalAlignment="Stretch"
+                VerticalAlignment="Top"
+                Click="OnStartPdfToolClick" />
+      </Grid>
+    </Grid>
+
+    </Grid>
+  </Grid>
+  </Viewbox>
+    <Border x:Name="PdfPreviewHoldOverlay"
+            IsVisible="False"
+            IsHitTestVisible="False"
+            Background="#CC000000"
+            Padding="32">
+      <Image x:Name="PdfPreviewHeldPage" Stretch="Uniform" />
+    </Border>
+  </Grid>
+</Window>

@@ -13,7 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ARTIFACTS = ROOT / 'artifacts/paddle-edition'
 DIST = ROOT / 'dist/paddle-edition'
-TITLE = 'Offline PDF Converter (v6.0)'
+TITLE = 'PDF Workset (v6.0)'
 
 def write_icns(icons, destination):
     # Store each PNG in its standard ICNS element so packaging also works without iconutil.
@@ -34,10 +34,10 @@ def main():
     parser.add_argument('--target', choices=['mac', 'windows', 'both'], default='both')
     parser.add_argument('--prototype', action='store_true', help='Build v5.1 Prototype packages separately from the release')
     args = parser.parse_args()
-    title = 'Offline PDF Converter (v5.1 Prototype)' if args.prototype else TITLE
+    title = 'PDF Workset (v5.1 Prototype)' if args.prototype else TITLE
     version = '5.1.0' if args.prototype else '6.0.0'
     bundle_version = '5.1.6' if args.prototype else version
-    bundle_id = 'com.offlinepdfconverter.paddle.prototype' if args.prototype else 'com.offlinepdfconverter.macos.v6'
+    bundle_id = 'com.pdfworkset.paddle.prototype' if args.prototype else 'com.pdfworkset.macos.v6'
     artifacts = ARTIFACTS / 'prototype' if args.prototype else ARTIFACTS
     dist = ROOT.parent / 'test-app-v5.1-prototype-6' if args.prototype else DIST
     subprocess.run([os.sys.executable, str(ROOT/'scripts/prepare-ocr-font.py')], check=True)
@@ -48,12 +48,12 @@ def main():
     for target, rid in [('mac', 'osx-arm64'), ('windows', 'win-x64')]:
         if args.target not in (target, 'both'): continue
         publish = artifacts / ('publish-macos' if target == 'mac' else 'publish-windows')
-        command = [str(dotnet), 'publish', 'src/OfflinePDFConverter/OfflinePDFConverter.csproj', '-c', 'Release',
+        command = [str(dotnet), 'publish', 'src/PDFWorkset/PDFWorkset.csproj', '-c', 'Release',
                    '-p:PaddleOcrEdition=true', '-r', rid, '--self-contained', 'true',
                    '-p:PublishSingleFile=true', '-p:IncludeNativeLibrariesForSelfExtract=true',
                    '-p:PublishTrimmed=false', '-p:NuGetAudit=false', '-p:UsedAvaloniaProducts=', '-p:DebugType=none', '-p:DebugSymbols=false', '-o', str(publish)]
         if args.prototype:
-            command += ['-p:OpcPrototype=true', '--disable-build-servers', '-p:UseSharedCompilation=false']
+            command += ['-p:WorksetPrototype=true', '--disable-build-servers', '-p:UseSharedCompilation=false']
         if target == 'windows':
             command.append('-p:PublishProfile=WindowsSingleFile')
         subprocess.run(command, cwd=ROOT, env=env, check=True)
@@ -71,17 +71,17 @@ def main():
             if not args.prototype:
                 sources = sorted((ROOT / 'src/MacEditor').glob('*.swift'))
                 subprocess.run(['swiftc', '-D', 'UNIFIED', '-O', '-emit-library', '-target', 'arm64-apple-macos13.0',
-                                *map(str, sources), '-o', str(binaries/'libOPCEditor.dylib')], check=True)
+                                *map(str, sources), '-o', str(binaries/'libPDFWorksetEditor.dylib')], check=True)
             icons = artifacts/'AppIcon.iconset'; icons.mkdir(exist_ok=True)
             for pixels in [16, 32, 128, 256, 512]:
                 for scale in [1, 2]:
                     suffix = '@2x' if scale == 2 else ''
-                    subprocess.run(['sips','-z',str(pixels*scale),str(pixels*scale),str(ROOT/'src/OfflinePDFConverter/Assets/AppIcon.png'),
+                    subprocess.run(['sips','-z',str(pixels*scale),str(pixels*scale),str(ROOT/'src/PDFWorkset/Assets/AppIcon.png'),
                                     '--out',str(icons/f'icon_{pixels}x{pixels}{suffix}.png')],check=True,stdout=subprocess.DEVNULL)
             write_icns(icons, resources/'AppIcon.icns')
             with (contents/'Info.plist').open('wb') as stream:
                 plistlib.dump({'CFBundleName':title,'CFBundleDisplayName':title,'CFBundleIdentifier':bundle_id,
-                               'CFBundleExecutable':'OfflinePDFConverter.PaddleEdition','CFBundlePackageType':'APPL',
+                               'CFBundleExecutable':'PDFWorkset.PaddleEdition','CFBundlePackageType':'APPL',
                                'CFBundleShortVersionString':version,'CFBundleVersion':bundle_version,'CFBundleIconFile':'AppIcon',
                                'NSHighResolutionCapable':True,'LSMinimumSystemVersion':'13.0',
                                'CFBundleDocumentTypes':[{'CFBundleTypeName':'PDF document','CFBundleTypeRole':'Editor',
@@ -100,8 +100,8 @@ def main():
             documents = [ROOT/'THIRD_PARTY_LICENSES.md']
         for source in documents:
             shutil.copy2(source, package/source.name)
-        shutil.copy2(ROOT/'src/OfflinePDFConverter/Assets/Fonts/OFL.txt', package/'OFL-ZenKakuGothicNew.txt')
-        shutil.copy2(ROOT/'src/OfflinePDFConverter/Assets/Fonts/OFL-NotoSansJP.txt', package/'OFL-NotoSansJP.txt')
+        shutil.copy2(ROOT/'src/PDFWorkset/Assets/Fonts/OFL.txt', package/'OFL-ZenKakuGothicNew.txt')
+        shutil.copy2(ROOT/'src/PDFWorkset/Assets/Fonts/OFL-NotoSansJP.txt', package/'OFL-NotoSansJP.txt')
         archive = dist/(title+'-'+('macOS-arm64' if target == 'mac' else 'Windows-x64')+'.zip')
         deliverable = package / (title + ('.app' if target == 'mac' else '.exe'))
         if target == 'mac':

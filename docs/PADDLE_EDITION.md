@@ -1,10 +1,10 @@
-# Offline PDF Converter (v5.6) — 内蔵OCR
+# PDF Workset (v5.6) — 内蔵OCR
 
 v5.6のMac・Windows配布版は、PaddleOCRを内蔵した検索可能PDFの生成に対応します。
 
 ## 使い方
 
-アプリ名は「Offline PDF Converter (v5.6)」です。「OCR処理」でPDFを追加し、「PDFの言語」、認識対象ページ、PDF保存先を選び、「開始」を押します。検索可能PDFへ出力し、PDF編集のTXT出力は廃止しました。
+アプリ名は「PDF Workset (v5.6)」です。「OCR処理」でPDFを追加し、「PDFの言語」、認識対象ページ、PDF保存先を選び、「開始」を押します。検索可能PDFへ出力し、PDF編集のTXT出力は廃止しました。
 
 - 日本語（横書き）: 日本語用PP-OCRv4認識モデル、横書きの読み順。
 - 日本語（縦書き）: 日本語用PP-OCRv4認識モデル、右の列から読む順序と縦方向の文字レイヤー。
@@ -23,7 +23,7 @@ Mac版はApple Silicon用、ad-hoc署名で未公証です。Tesseract・Python�
 - .NET実行基盤: RapidOcrNet 4.2.0、Microsoft ONNX Runtime 1.29.0。CPU、intra-op 4 / inter-op 1スレッド。
 - v6用前処理: 最大辺2000px、短辺の下限736px、追加外周余白なし。縦書き指定では検出した座標を使って右の列から読み順を並べます。横書きでは、明確な縦の余白で分かれた二段組を左の段落から並べます。複雑な表や見出しをまたぐ段組は構造解析の対象外です。
 - 全モデル、文字辞書、ライセンス全文をアプリに埋め込みます。OCR画面の「使用ライセンス」で通知を表示できます。
-- 固定ファイル・ハッシュ: `src/OfflinePDFConverter/ocr/paddle/manifest.json`。
+- 固定ファイル・ハッシュ: `src/PDFWorkset/ocr/paddle/manifest.json`。
 
 ## 旧版の2026-09-30の検証結果（TXT出力・旧言語設定）
 

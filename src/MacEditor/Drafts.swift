@@ -12,8 +12,17 @@ struct Draft: Codable {
 
     static func folder() throws -> URL {
         let base = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
-        let folder = base.appendingPathComponent("Offline PDF Converter/Drafts", isDirectory: true)
+        let folder = base.appendingPathComponent("PDF Workset/Drafts", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+        let legacy = base.appendingPathComponent("Offline PDF Converter/Drafts", isDirectory: true)
+        if let drafts = try? FileManager.default.contentsOfDirectory(at: legacy, includingPropertiesForKeys: nil) {
+            for draft in drafts where draft.pathExtension == "opcdraft" {
+                let dest = folder.appendingPathComponent(draft.deletingPathExtension().lastPathComponent + ".pwdraft")
+                if !FileManager.default.fileExists(atPath: dest.path) {
+                    try? FileManager.default.copyItem(at: draft, to: dest)
+                }
+            }
+        }
         return folder
     }
 }
@@ -22,7 +31,7 @@ extension Editor {
     func storeDraft(in folder: URL) throws {
         guard let source, let document, canEdit, !document.isEncrypted else { throw CocoaError(.fileWriteNoPermission) }
         let hash = SHA256.hash(data: Data(source.standardizedFileURL.path.utf8)).prefix(10).map { String(format: "%02x", $0) }.joined()
-        let target = folder.appendingPathComponent(String(source.deletingPathExtension().lastPathComponent.prefix(45)) + "-" + hash + ".opcdraft")
+        let target = folder.appendingPathComponent(String(source.deletingPathExtension().lastPathComponent.prefix(45)) + "-" + hash + ".pwdraft")
         var styles = [String: MarkStyle]()
         var originals = [(Markup, String?)]()
         defer { for (mark, author) in originals { mark.userName = author } }
@@ -80,7 +89,7 @@ extension Editor {
         let picker = NSOpenPanel()
         picker.title = "保存した作業を開く"
         picker.directoryURL = try? Draft.folder()
-        picker.allowedContentTypes = [UTType(filenameExtension: "opcdraft") ?? .data]
+        picker.allowedContentTypes = ["pwdraft", "opcdraft"].compactMap { UTType(filenameExtension: $0) }
         guard picker.runModal() == .OK, let url = picker.url, confirmDiscard() else { return }
         do { try restoreDraft(url) }
         catch { self.error("作業を開けませんでした。\n" + error.localizedDescription) }

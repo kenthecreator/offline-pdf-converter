@@ -6,14 +6,14 @@ root=Path(__file__).resolve().parent.parent
 folder=Path(sys.argv[1])
 files=[p for p in folder.rglob('*') if p.is_file()]
 assert len(files)==1 and files[0].suffix.lower()=='.exe', [str(p) for p in files]
-exe=files[0];data=exe.read_bytes();manifest=json.loads((root/'src/OfflinePDFConverter/ocr/paddle/manifest.json').read_text())
+exe=files[0];data=exe.read_bytes();manifest=json.loads((root/'src/PDFWorkset/ocr/paddle/manifest.json').read_text())
 assert data[:2]==b'MZ', 'Not a Windows PE executable'
 for entry in manifest['files']:
- payload=(root/'src/OfflinePDFConverter/ocr/paddle'/entry['file']).read_bytes()
+ payload=(root/'src/PDFWorkset/ocr/paddle'/entry['file']).read_bytes()
  assert hashlib.sha256(payload).hexdigest()==entry['sha256'], 'Model hash mismatch'
  assert payload in data, 'Embedded OCR resource missing: '+entry['file']
-for entry in json.loads((root/'src/OfflinePDFConverter/Assets/Fonts/manifest.json').read_text())['files']:
- payload=(root/'src/OfflinePDFConverter/Assets/Fonts'/entry['file']).read_bytes()
+for entry in json.loads((root/'src/PDFWorkset/Assets/Fonts/manifest.json').read_text())['files']:
+ payload=(root/'src/PDFWorkset/Assets/Fonts'/entry['file']).read_bytes()
  assert hashlib.sha256(payload).hexdigest()==entry['sha256'], 'Font resource hash mismatch'
  assert payload in data, 'Embedded Japanese font or license missing'
 crt_folder=root/'artifacts/windows-crt'
@@ -51,7 +51,7 @@ for kind,relative in resource_entries(0):
      ms,ls=struct.unpack_from('<II',version_data,signature+8)
      versions.append(f'{ms>>16}.{ms&65535}.{ls>>16}.{ls&65535}')
 version=versions[0] if len(versions)==1 else None
-project = root / 'src/OfflinePDFConverter/OfflinePDFConverter.csproj'
+project = root / 'src/PDFWorkset/PDFWorkset.csproj'
 expected_version = ET.parse(project).findtext('.//FileVersion')
 assert version == expected_version, f'Wrong PE file version: expected {expected_version}, got {version}'
 icon = (project.parent / 'Assets/AppIcon.ico').read_bytes()

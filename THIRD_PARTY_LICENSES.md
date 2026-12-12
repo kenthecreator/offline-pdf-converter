@@ -6,7 +6,7 @@
 
 | 対象 | 権利者 | 備考 |
 | --- | --- | --- |
-| `src/OfflinePDFConverter/Assets/AppIcon.png` / `AppIcon.ico` | GitHub user `kenthecreator` | アプリアイコン画像の著作権は `kenthecreator` に帰属します。 |
+| `src/PDFWorkset/Assets/AppIcon.png` / `AppIcon.ico` | GitHub user `kenthecreator` | アプリアイコン画像の著作権は `kenthecreator` に帰属します。 |
 
 ## 直接利用している主なパッケージ
 
@@ -44,7 +44,7 @@
 
 ### Windowsのアプリ専用Visual C++ランタイム
 
-v4.1のWindows単体exeには、Visual Studioのrelease redistディレクトリにあるMicrosoft Visual C++ x64 CRT DLLを未改変で埋め込みます。MITライセンスではなく、使用したVisual Studio版のMicrosoft Software License Termsと再配布条件が適用されます。ビルド・配布者は当該条件を満たす必要があります。DLLの版とSHA-256はexe内の`OfflinePDFConverter.WindowsCrtManifest.json`に記録します。利用者側でのランタイムインストールは不要ですが、更新はアプリの新しい配布物で提供します。
+v4.1のWindows単体exeには、Visual Studioのrelease redistディレクトリにあるMicrosoft Visual C++ x64 CRT DLLを未改変で埋め込みます。MITライセンスではなく、使用したVisual Studio版のMicrosoft Software License Termsと再配布条件が適用されます。ビルド・配布者は当該条件を満たす必要があります。DLLの版とSHA-256はexe内の`PDFWorkset.WindowsCrtManifest.json`に記録します。利用者側でのランタイムインストールは不要ですが、更新はアプリの新しい配布物で提供します。
 
 - 再配布ガイド: https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files
 - Visual Studio 2022再配布リスト: https://learn.microsoft.com/en-us/visualstudio/releases/2022/redistribution
@@ -62,9 +62,9 @@ v4.0のMac・Windows配布物は `PaddleOcrEdition=true` でビルドし、以�
 | Clipper2 | 2.0.0 | Boost Software License 1.0 |
 | PContourのC#移植（RapidOcrNet内） | Lingdong Huang / BobLd | MIT |
 
-取得URL、SHA-256、文字辞書の由来を`src/OfflinePDFConverter/ocr/paddle/manifest.json`に記録します。上記ライセンス全文と通知をアプリに埋め込み、OCR画面の「使用ライセンス」で表示します。SkiaSharp、PDFium、.NETなど共通部品には上記の既存のライセンスが適用されます。
+取得URL、SHA-256、文字辞書の由来を`src/PDFWorkset/ocr/paddle/manifest.json`に記録します。上記ライセンス全文と通知をアプリに埋め込み、OCR画面の「使用ライセンス」で表示します。SkiaSharp、PDFium、.NETなど共通部品には上記の既存のライセンスが適用されます。
 
-日本語（jpn / jpn_vert）と英語（eng）の認識データは https://github.com/tesseract-ocr/tessdata_fast から取得しています。Apache License 2.0。ライセンス全文と取得URL・SHA-256は `src/OfflinePDFConverter/ocr/tessdata/` に同梱しています。v3.2.0ではTesseract 5.5.3、Leptonica 1.87.0、libpng 1.6.58、zlib 1.3.2を静的リンクしたWindows x64エンジンを内蔵しています。各ライセンス、MinGWのライセンス、GCC Runtime Library Exception 3.1とGPLv3本文は内蔵OCRアーカイブ内のlicenses/とvendor/ocr-licenses/に含めています。外部のTesseractインストーラは配布しません。
+日本語（jpn / jpn_vert）と英語（eng）の認識データは https://github.com/tesseract-ocr/tessdata_fast から取得しています。Apache License 2.0。ライセンス全文と取得URL・SHA-256は `src/PDFWorkset/ocr/tessdata/` に同梱しています。v3.2.0ではTesseract 5.5.3、Leptonica 1.87.0、libpng 1.6.58、zlib 1.3.2を静的リンクしたWindows x64エンジンを内蔵しています。各ライセンス、MinGWのライセンス、GCC Runtime Library Exception 3.1とGPLv3本文は内蔵OCRアーカイブ内のlicenses/とvendor/ocr-licenses/に含めています。外部のTesseractインストーラは配布しません。
 
 ## v4.2内蔵日本語フォント
 

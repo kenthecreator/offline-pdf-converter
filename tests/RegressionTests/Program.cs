@@ -1,5 +1,5 @@
-using OfflinePDFConverter.Models;
-using OfflinePDFConverter.Services;
+using PDFWorkset.Models;
+using PDFWorkset.Services;
 using PdfSharp.Pdf;
 using PdfSharp.Pdf.IO;
 using PdfSharp.Drawing;
@@ -21,7 +21,7 @@ void Expect<T>(Action action) where T:Exception { try { action(); } catch(T) { r
 string Pdf(string name, int pages, string? password = null, bool text = false) {
  var file = Path.Combine(root,name+".pdf"); using var doc = new PdfDocument();
  for(var i=1;i<=pages;i++) { var page=doc.AddPage(); page.Width=XUnit.FromPoint(400+i); page.Height=XUnit.FromPoint(600);
- if(text) { using var graphics=XGraphics.FromPdfPage(page); var font=new XFont("OfflinePDFConverterGothic",20); graphics.DrawString("日本語の書類確認 ABC 12345",font,XBrushes.Black,new XPoint(30,80)); } }
+ if(text) { using var graphics=XGraphics.FromPdfPage(page); var font=new XFont("PDFWorksetGothic",20); graphics.DrawString("日本語の書類確認 ABC 12345",font,XBrushes.Black,new XPoint(30,80)); } }
  if(password!=null) { doc.SecuritySettings.UserPassword=password; doc.SecuritySettings.OwnerPassword="owner"; }
  doc.Save(file); return file;
 }
@@ -189,7 +189,7 @@ await Test("OCR coordinates match the displayed crop at every page rotation", ()
 });
 await Test("Japanese editor text wraps inside the saved text box", async () => {
  var dir=Folder("wrapped-edit");
- var edit=new PdfTextEditItem(1,30,40,70,140,"日本語の書類確認と手続きの説明","OfflinePDFConverterBundled",14,false,"None","#000000","Left",false,false);
+ var edit=new PdfTextEditItem(1,30,40,70,140,"日本語の書類確認と手続きの説明","PDFWorksetBundled",14,false,"None","#000000","Left",false,false);
  await service.SimpleEditAsync(new(new[]{source},new[]{edit},Array.Empty<PdfShapeEditItem>(),Path.Combine(dir,"edited.pdf"),passwords),progress,default);
  using var read=UglyToad.PdfPig.PdfDocument.Open(Directory.GetFiles(dir).Single());var page=read.GetPage(1);
  Check(page.Text==edit.Text,"editor text lost");
@@ -201,7 +201,7 @@ await Test("OCR ignores text outside the visible crop", async () => {
  var input=Path.Combine(root,"cropped-hidden-text-"+rotation+".pdf");
  using(var doc=new PdfDocument()) {
   var p=doc.AddPage();p.Width=XUnit.FromPoint(600);p.Height=XUnit.FromPoint(800);
-  using(var g=XGraphics.FromPdfPage(p)) g.DrawString("Hidden",new XFont("OfflinePDFConverterBundled",14),XBrushes.Black,new XPoint(20,400));
+  using(var g=XGraphics.FromPdfPage(p)) g.DrawString("Hidden",new XFont("PDFWorksetBundled",14),XBrushes.Black,new XPoint(20,400));
   p.CropBox=new PdfRectangle(new XPoint(200,100),new XPoint(550,700));p.Rotate=rotation;doc.Save(input);
  }
  var called=false;var output=Path.Combine(root,"cropped-ocr-"+rotation+".pdf");
@@ -219,7 +219,7 @@ await Test("OCR ignores text outside the visible crop", async () => {
 await Test("editor preserves explicit line breaks and per-line alignment", async () => {
  foreach(var alignment in new[]{"Left","Center","Right"}) {
   var dir=Folder("line-breaks-"+alignment);
-  var edit=new PdfTextEditItem(1,30,40,140,100,"日本語\r\n\r\nABC","OfflinePDFConverterBundled",14,false,"None","#000000",alignment,false,false);
+  var edit=new PdfTextEditItem(1,30,40,140,100,"日本語\r\n\r\nABC","PDFWorksetBundled",14,false,"None","#000000",alignment,false,false);
   await service.SimpleEditAsync(new(new[]{source},new[]{edit},Array.Empty<PdfShapeEditItem>(),Path.Combine(dir,"edited.pdf"),passwords),progress,default);
   using var read=UglyToad.PdfPig.PdfDocument.Open(Directory.GetFiles(dir).Single());var letters=read.GetPage(1).Letters;
   Check(read.GetPage(1).Text=="日本語ABC","line breaks introduced spurious characters");
@@ -234,7 +234,7 @@ await Test("editor preserves explicit line breaks and per-line alignment", async
 });
 await Test("nonfinite PDF edit geometry is rejected before output", async () => {
  var dir=Folder("invalid-edit-geometry");
- var edit=new PdfTextEditItem(1,0,0,double.NaN,20,"test","OfflinePDFConverterBundled",14,false,"None","#000000","Left",false,false);
+ var edit=new PdfTextEditItem(1,0,0,double.NaN,20,"test","PDFWorksetBundled",14,false,"None","#000000","Left",false,false);
  try { await service.SimpleEditAsync(new(new[]{source},new[]{edit},Array.Empty<PdfShapeEditItem>(),Path.Combine(dir,"invalid.pdf"),passwords),progress,default); throw new Exception("invalid geometry accepted"); }
  catch(ArgumentException) { Check(Directory.GetFiles(dir).Length==0,"invalid geometry wrote an output"); }
 });

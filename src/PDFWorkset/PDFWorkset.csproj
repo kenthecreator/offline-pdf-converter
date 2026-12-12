@@ -1,0 +1,55 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>PDFWorkset</AssemblyName>
+    <RootNamespace>PDFWorkset</RootNamespace>
+    <Product>PDF Workset (v6.0)</Product>
+    <Version>6.0.0</Version>
+    <AssemblyVersion>6.0.0.0</AssemblyVersion>
+    <FileVersion>6.0.0.0</FileVersion>
+    <ApplicationIcon>Assets\AppIcon.ico</ApplicationIcon>
+    <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(PaddleOcrEdition)' == 'true'">
+    <AssemblyName>PDFWorkset.PaddleEdition</AssemblyName>
+    <DefineConstants>$(DefineConstants);PADDLE_OCR</DefineConstants>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(WorksetPrototype)' == 'true'">
+    <Product>PDF Workset (v5.1 Prototype)</Product>
+    <Version>5.1.0-alpha.6</Version>
+    <AssemblyVersion>6.0.0.0</AssemblyVersion>
+    <FileVersion>5.1.0.6</FileVersion>
+    <DefineConstants>$(DefineConstants);V51_PROTOTYPE</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="ocr/windows-x64.zip" LogicalName="PDFWorkset.WindowsOcr.zip" Condition="'$(PaddleOcrEdition)' != 'true'" />
+    <EmbeddedResource Include="ocr/windows-x64.sha256" LogicalName="PDFWorkset.WindowsOcr.sha256" Condition="'$(PaddleOcrEdition)' != 'true'" />
+    <EmbeddedResource Include="Assets/OcrSelfTest.png" LogicalName="PDFWorkset.OcrSelfTest.png" />
+    <AvaloniaResource Include="Assets/Fonts/*.ttf" />
+    <EmbeddedResource Include="Assets/Fonts/*" LogicalName="PDFWorkset.Fonts.%(Filename)%(Extension)" />
+    <AvaloniaResource Include="Assets\AppIcon.png" />
+    <AvaloniaResource Include="Assets\AppHeaderIcon.png" />
+    <PackageReference Include="Avalonia" Version="11.3.12" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.12" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="11.3.12" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.12" />
+    <PackageReference Include="PDFsharp" Version="6.2.4" />
+    <PackageReference Include="PDFtoImage" Version="5.2.1" />
+    <PackageReference Include="PdfPig" Version="0.1.16" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(PaddleOcrEdition)' == 'true'">
+    <PackageReference Include="RapidOcrNet" Version="4.2.0" ExcludeAssets="build" />
+    <EmbeddedResource Include="ocr/paddle/*" LogicalName="PDFWorkset.Paddle.%(Filename)%(Extension)" />
+  </ItemGroup>
+  <Target Name="RequirePaddleModels" BeforeTargets="PrepareForBuild" Condition="'$(PaddleOcrEdition)' == 'true'">
+    <Error Condition="!Exists('Assets/Fonts/NotoSansJP-Regular.ttf')" Text="Run python scripts/prepare-ocr-font.py before building; see docs/BUILD_WINDOWS.md." />
+    <Error Condition="!Exists('ocr/paddle/manifest.json')" Text="Run python3 scripts/prepare-paddle-ocr.py before building PaddleOCR Edition." />
+  </Target>
+  <Import Project="Properties/WindowsAppLocalCrt.targets" />
+</Project>

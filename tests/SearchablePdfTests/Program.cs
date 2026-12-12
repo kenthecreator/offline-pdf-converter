@@ -1,5 +1,5 @@
-using OfflinePDFConverter.Models;
-using OfflinePDFConverter.Services;
+using PDFWorkset.Models;
+using PDFWorkset.Services;
 using PdfSharp.Pdf;
 using PdfSharp.Pdf.IO;
 using PdfSharp.Fonts;

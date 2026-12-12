@@ -1,6 +1,6 @@
 # Security Policy
 
-Offline PDF Converter is a local desktop application. It does not require
+PDF Workset is a local desktop application. It does not require
 network access for PDF or image processing.
 
 ## Reporting a Vulnerability

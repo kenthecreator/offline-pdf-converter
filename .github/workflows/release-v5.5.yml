@@ -30,7 +30,7 @@ jobs:
             target: mac
     runs-on: ${{ matrix.os }}
     env:
-      PACKAGE_TITLE: Offline PDF Converter (v5.5)
+      PACKAGE_TITLE: PDF Workset (v5.5)
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -72,9 +72,9 @@ jobs:
           ditto -x -k "dist/paddle-edition/$PACKAGE_TITLE-macOS-arm64.zip" isolated
           app="isolated/$PACKAGE_TITLE.app"
           codesign --verify --deep --strict "$app"
-          exe="$app/Contents/MacOS/OfflinePDFConverter.PaddleEdition"
-          PATH=/usr/bin:/bin DOTNET_BUNDLE_EXTRACT_BASE_DIR="$RUNNER_TEMP/opc-offline" "$exe" --verify-offline reports/macos-features.json
-          PATH=/usr/bin:/bin DOTNET_BUNDLE_EXTRACT_BASE_DIR="$RUNNER_TEMP/opc-gui" "$exe" --verify-gui reports/macos-gui.json
+          exe="$app/Contents/MacOS/PDFWorkset.PaddleEdition"
+          PATH=/usr/bin:/bin DOTNET_BUNDLE_EXTRACT_BASE_DIR="$RUNNER_TEMP/pdfworkset-offline" "$exe" --verify-offline reports/macos-features.json
+          PATH=/usr/bin:/bin DOTNET_BUNDLE_EXTRACT_BASE_DIR="$RUNNER_TEMP/pdfworkset-gui" "$exe" --verify-gui reports/macos-gui.json
       - name: Test exact Windows ZIP with network blocked
         if: runner.os == 'Windows'
         shell: pwsh
@@ -111,7 +111,7 @@ jobs:
           $archive = @(Get-ChildItem candidate -Recurse -Filter '*.zip')
           if ($archive.Count -ne 1) { throw 'Expected one Windows release archive.' }
           Expand-Archive -LiteralPath $archive[0].FullName -DestinationPath isolated
-          $exe = 'isolated/Offline PDF Converter (v5.5).exe'
+          $exe = 'isolated/PDF Workset (v5.5).exe'
           ./scripts/verify-windows-single-exe.ps1 -ExePath $exe -BlockNetwork -ReportPath reports/windows2025-features.json
           ./scripts/verify-windows-single-exe.ps1 -ExePath $exe -BlockNetwork -VerifyGui -ReportPath reports/windows2025-gui.json
       - uses: actions/upload-artifact@v4
@@ -141,8 +141,8 @@ jobs:
           python scripts/verify-v5.5-release.py --archives candidate
           mkdir release-assets
           for target in Windows-x64 macOS-arm64; do
-            source=$(find candidate -type f -name "Offline PDF Converter (v5.5)-$target.zip")
-            name="Offline.PDF.Converter.v5.5.-$target.zip"
+            source=$(find candidate -type f -name "PDF Workset (v5.5)-$target.zip")
+            name="PDF.Workset.v5.5.-$target.zip"
             cp "$source" "release-assets/$name"
             (cd release-assets && sha256sum "$name" > "$name.sha256.txt")
           done
@@ -157,4 +157,4 @@ jobs:
             exit 1
           fi
           gh release create v5.5.0 release-assets/* --target "$GITHUB_SHA" --draft \
-            --title 'Offline PDF Converter (v5.5)' --notes-file docs/RELEASE_DETAILS_v5.5.0.md
+            --title 'PDF Workset (v5.5)' --notes-file docs/RELEASE_DETAILS_v5.5.0.md

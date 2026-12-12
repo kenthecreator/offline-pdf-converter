@@ -6,7 +6,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../src/OfflinePDFConverter/OfflinePDFConverter.csproj" />
+    <ProjectReference Include="../../src/PDFWorkset/PDFWorkset.csproj" />
   </ItemGroup>
   <Target Name="RequireEdition" BeforeTargets="PrepareForBuild">
     <Error Condition="'$(PaddleOcrEdition)' != 'true'" Text="Run with -p:PaddleOcrEdition=true" />
