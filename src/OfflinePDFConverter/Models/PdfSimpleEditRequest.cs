@@ -5,7 +5,9 @@ public sealed record PdfSimpleEditRequest(
     IReadOnlyList<PdfTextEditItem> Edits,
     IReadOnlyList<PdfShapeEditItem> Shapes,
     string OutputPdfPath,
-    IReadOnlyDictionary<string, string> Passwords);
+    IReadOnlyDictionary<string, string> Passwords,
+    IReadOnlyList<int>? PageOrder = null,
+    IReadOnlyDictionary<int, int>? Rotations = null);
 
 public sealed record PdfTextEditItem(
     int PageNumber,

@@ -78,7 +78,7 @@ public sealed class ImageToPdfService : IImageToPdfService
             throw new ArgumentException("PDFに追加できる画像がありませんでした。");
         }
 
-        AtomicFile.Write(outputPdfPath, path => document.Save(path), cancellationToken);
+        OutputProperties.Save(outputPdfPath, document, cancellationToken);
 
         return new ConversionResult(1, errors);
     }

@@ -26,7 +26,7 @@ public static class AtomicFile
         File.Delete(temporary);
     }
 
-    public static string Write(string destination, Action<string> write, CancellationToken token = default)
+    public static string Write(string destination, Action<string> write, CancellationToken token = default, bool requireExactName = false)
     {
         destination = Path.GetFullPath(destination);
         var directory = Path.GetDirectoryName(destination)!;
@@ -41,9 +41,9 @@ public static class AtomicFile
                 throw new IOException("保存するデータが空でした。");
             for (var attempt = 0; attempt < 10000; attempt++)
             {
-                var target = FileNameHelper.GetUniquePath(destination);
+                var target = requireExactName ? destination : FileNameHelper.GetUniquePath(destination);
                 try { Publish(temporary, target); return target; }
-                catch (IOException) when (File.Exists(target) || Directory.Exists(target)) { }
+                catch (IOException) when (!requireExactName && (File.Exists(target) || Directory.Exists(target))) { }
             }
             throw new IOException("出力ファイル名を確保できませんでした。");
         }

@@ -94,7 +94,7 @@ public static class SearchablePdfService
             }
             token.ThrowIfCancellationRequested();
             document.Info.Creator = AppIdentity.WindowTitle;
-            var outputPath = AtomicFile.Write(destination, path => document.Save(path), token);
+            var outputPath = OutputProperties.Save(destination, document, token);
             return new ConversionResult(1, Array.Empty<string>()) { OutputPaths = new[] { outputPath } };
         }
         finally { Directory.Delete(directory, true); }

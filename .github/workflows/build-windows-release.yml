@@ -1,4 +1,4 @@
-name: Build v5.6 distribution
+name: Build v6.0 distribution
 on:
   workflow_dispatch:
 permissions:
@@ -30,10 +30,10 @@ jobs:
       - name: Verify Windows standalone OCR
         if: runner.os == 'Windows'
         shell: pwsh
-        run: ./scripts/verify-windows-single-exe.ps1 -ExePath 'dist/paddle-edition/windows-x64/Offline PDF Converter (v5.6).exe'
+        run: ./scripts/verify-windows-single-exe.ps1 -ExePath 'dist/paddle-edition/windows-x64/Offline PDF Converter (v6.0).exe'
       - uses: actions/upload-artifact@v4
         with:
-          name: Offline-PDF-Converter-v5.6-${{ matrix.target }}
+          name: Offline-PDF-Converter-v6.0-${{ matrix.target }}
           path: |
             dist/paddle-edition/*.zip
             dist/paddle-edition/*.sha256.txt

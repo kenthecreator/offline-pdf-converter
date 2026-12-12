@@ -93,7 +93,7 @@ public sealed class PdfDocumentService : IPdfDocumentService
             }
         }
 
-        AtomicFile.Write(outputPath, path => output.Save(path), cancellationToken);
+        OutputProperties.Save(outputPath, output, cancellationToken);
         return new ConversionResult(1, Array.Empty<string>());
     }
 
@@ -138,7 +138,7 @@ public sealed class PdfDocumentService : IPdfDocumentService
 
                         var pageNumber = (pageIndex + 1).ToString($"D{digits}");
                         var desiredPath = Path.Combine(request.OutputFolder, $"{baseName}_page{pageNumber}.pdf");
-                        AtomicFile.Write(FileNameHelper.GetUniquePath(desiredPath), path => output.Save(path), cancellationToken);
+                        OutputProperties.Save(FileNameHelper.GetUniquePath(desiredPath), output, cancellationToken);
 
                         completed++;
                         createdFiles++;
@@ -229,7 +229,7 @@ public sealed class PdfDocumentService : IPdfDocumentService
                 $"{pageNumber}/{input.PageCount}ページを確認しました"));
         }
 
-        AtomicFile.Write(outputPath, path => output.Save(path), cancellationToken);
+        OutputProperties.Save(outputPath, output, cancellationToken);
         return new ConversionResult(1, Array.Empty<string>());
     }
 
@@ -283,7 +283,7 @@ public sealed class PdfDocumentService : IPdfDocumentService
                 $"{pageNumber}ページ目を出力PDFへ追加しました"));
         }
 
-        AtomicFile.Write(outputPath, path => output.Save(path), cancellationToken);
+        OutputProperties.Save(outputPath, output, cancellationToken);
         return new ConversionResult(1, Array.Empty<string>());
     }
 
@@ -298,7 +298,7 @@ public sealed class PdfDocumentService : IPdfDocumentService
             throw new ArgumentException("文字・テキスト追加ではPDFを1つだけ選択してください。");
         }
 
-        var outputPath = FileNameHelper.IncludeSourceNamesInPath(
+        var outputPath = request.PageOrder != null ? EnsurePdfExtension(request.OutputPdfPath) : FileNameHelper.IncludeSourceNamesInPath(
             EnsurePdfExtension(request.OutputPdfPath),
             request.PdfFiles);
         if (string.IsNullOrWhiteSpace(outputPath))
@@ -309,7 +309,7 @@ public sealed class PdfDocumentService : IPdfDocumentService
         EnsureOutputDoesNotOverwriteSource(outputPath, request.PdfFiles);
         CreateOutputDirectory(outputPath);
 
-        if (request.Edits.Count == 0 && request.Shapes.Count == 0)
+        if (request.PageOrder == null && request.Edits.Count == 0 && request.Shapes.Count == 0)
         {
             throw new ArgumentException("追加するテキストボックスまたは図形を1つ以上指定してください。");
         }
@@ -366,7 +366,7 @@ public sealed class PdfDocumentService : IPdfDocumentService
         var maxPage = request.Edits
             .Select(edit => edit.PageNumber)
             .Concat(request.Shapes.Select(shape => shape.PageNumber))
-            .Max();
+            .DefaultIfEmpty(0).Max();
         if (maxPage > document.PageCount)
         {
             throw new ArgumentException($"編集するページ番号は1から{document.PageCount}の範囲で入力してください。");
@@ -445,8 +445,22 @@ public sealed class PdfDocumentService : IPdfDocumentService
                 $"{pageNumber}/{document.PageCount}ページを確認しました"));
         }
 
-        AtomicFile.Write(outputPath, path => document.Save(path), cancellationToken);
-        return new ConversionResult(1, Array.Empty<string>());
+        if (request.PageOrder is { } order)
+        {
+            if (order.Count == 0 || order.Distinct().Count() != order.Count || order.Any(n => n < 1 || n > document.PageCount))
+                throw new InvalidDataException("ページの順番を確認してください。");
+            var original = document.Pages.Cast<PdfPage>().ToList();
+            for (var i = 0; i < order.Count; i++)
+            {
+                var page = original[order[i] - 1];
+                var current = document.Pages.Cast<PdfPage>().ToList().IndexOf(page);
+                if (current != i) document.Pages.MovePage(current, i);
+                page.Rotate = (page.Rotate + (request.Rotations?.GetValueOrDefault(order[i]) ?? 0) + 360) % 360;
+            }
+            while (document.PageCount > order.Count) document.Pages.RemoveAt(document.PageCount - 1);
+        }
+        var written = OutputProperties.Save(outputPath, document, cancellationToken);
+        return new ConversionResult(1, Array.Empty<string>()) { OutputPaths = new[] { written } };
     }
 
     private static void DrawShape(XGraphics graphics, PdfShapeEditItem shape)

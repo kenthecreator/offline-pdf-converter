@@ -35,11 +35,19 @@ internal static class OfflineFeatureChecks
             doc.Save(input);
         }
         var original = SHA256.HashData(File.ReadAllBytes(input));
+        OutputProperties.Current.Value = new OutputProperties("検証用", "作成者", "文書の件名", "PDF, テスト", MatchFilename: false);
+        static void VerifyProperties(string path)
+        {
+            using var pdf = PdfReader.Open(path, PdfDocumentOpenMode.Import);
+            Check(pdf.Info.Title == "検証用" && pdf.Info.Author == "作成者" &&
+                pdf.Info.Subject == "文書の件名" && pdf.Info.Keywords == "PDF, テスト", "PDF properties: " + path);
+        }
         var ocrService = new OfflineOcrService();
         foreach (var language in new[] { "jpn", "jpn_vert", "eng", "jpn+eng" })
         {
             var output = Path.Combine(root, "profile-" + language.Replace("+", "-") + ".pdf");
             await ocrService.CreateSearchablePdfBundledAsync(input, output, language, "1", "", progress, default);
+            VerifyProperties(output);
             using var recognized = UglyToad.PdfPig.PdfDocument.Open(output);
             if (!recognized.GetPage(1).Text.Contains("12345")) throw new InvalidDataException("OCR profile failed: " + language);
             if (recognized.GetPage(2).Letters.Count != 0) throw new InvalidDataException("Unselected page changed.");
@@ -57,6 +65,7 @@ internal static class OfflineFeatureChecks
         static void Pages(string folder, int count)
         {
             using var doc = PdfReader.Open(Directory.GetFiles(folder, "*.pdf").Single(), PdfDocumentOpenMode.Import);
+            VerifyProperties(Directory.GetFiles(folder, "*.pdf").Single());
             Check(doc.PageCount == count, "Unexpected output page count.");
         }
         async Task Reject(Func<Task> action, string folder)
@@ -101,6 +110,29 @@ internal static class OfflineFeatureChecks
         using (var doc = UglyToad.PdfPig.PdfDocument.Open(Directory.GetFiles(edit).Single()))
             Check(doc.GetPage(1).Text.Contains("日本語 ABC 12345"), "Japanese edit font mapping.");
         checks.Add("Japanese text and rotated shape editing using an embedded font");
+        foreach (var file in Directory.GetFiles(split)) VerifyProperties(file);
+        VerifyProperties(Directory.GetFiles(edit).Single());
+        OutputProperties.Current.Value = null;
+        var autoPath = Path.Combine(merge, "merged.pdf");
+        await service.MergeAsync(new(new[] { input, input }, autoPath, passwords), progress, default);
+        var numberedPath = Directory.GetFiles(merge, "*_2.pdf").Single();
+        using (var numbered = PdfReader.Open(numberedPath, PdfDocumentOpenMode.Import))
+            Check(numbered.Info.Title == Path.GetFileNameWithoutExtension(numberedPath), "Automatic title with collision");
+        using (var automatic = PdfReader.Open(Path.Combine(root, "認識結果.pdf"), PdfDocumentOpenMode.Import))
+            Check(automatic.Info.Title == "認識結果", "Automatic OCR title");
+        var imageOutput = Directory.GetFiles(root, "*検証.pdf").Single();
+        using (var automatic = PdfReader.Open(imageOutput, PdfDocumentOpenMode.Import))
+            Check(automatic.Info.Title == Path.GetFileNameWithoutExtension(imageOutput), "Automatic image PDF title");
+        checks.Add("Automatic title from output filename including collision suffix");
+        checks.Add("Output properties: OCR, image conversion, merge, split, delete, extract, edit");
+        var direct = Path.Combine(root, "単一編集.pdf");
+        await service.SimpleEditAsync(new(new[] { input }, new[] { text }, new[] { shape }, direct,
+            passwords, new[] { 3, 1 }, new Dictionary<int,int> { [3] = 90 }), progress, default);
+        using (var result = PdfReader.Open(direct, PdfDocumentOpenMode.Import))
+            Check(result.PageCount == 2 && result.Pages[0].Rotate == 90 && result.Info.Title == "単一編集", "Direct edit output");
+        using (var result = UglyToad.PdfPig.PdfDocument.Open(direct))
+            Check(result.GetPage(2).Text.Contains("日本語 ABC 12345"), "Edited page order");
+        checks.Add("Single PDF edit, page order, deletion, rotation and output title");
         var encrypted = Path.Combine(root, "暗号化.pdf");
         using (var doc = PdfReader.Open(input, PdfDocumentOpenMode.Modify))
         { doc.SecuritySettings.UserPassword = "test"; doc.SecuritySettings.OwnerPassword = "owner"; doc.Save(encrypted); }

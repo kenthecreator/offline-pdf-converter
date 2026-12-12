@@ -544,6 +544,17 @@ public partial class MainWindow
             var pdf = Directory.GetFiles(imageFolder, "*.pdf").Single();
             using (var doc = UglyToad.PdfPig.PdfDocument.Open(pdf)) Check(doc.NumberOfPages == 1, "GUI image PDF output invalid.");
             checks.Add("image to PDF through the actual Start control and completion dialog");
+            var directTask = OpenDesktopEditorAsync(pdf);
+            await Until(() => desktop.Windows.Any(w => w.Title?.StartsWith(Path.GetFileName(pdf)) == true));
+            var single = desktop.Windows.Single(w => w.Title?.StartsWith(Path.GetFileName(pdf)) == true);
+            await Until(() => single.GetVisualDescendants().OfType<Image>().Any(i => i.Source != null));
+            var actions = single.GetVisualDescendants().OfType<Button>().Where(b => b.Content is string).ToList();
+            actions.Single(b => Equals(b.Content, "右回転")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            actions.Single(b => Equals(b.Content, "通常版")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await directTask;
+            Check(_singleWork?.Angles.GetValueOrDefault(1) == 90, "Direct editor did not retain rotation");
+            _singleWork = null;
+            checks.Add("Single PDF editor opens, rotates and returns to the normal screen");
             await VerifyV51Async(root, report, checks, Until);
             Program.TraceGuiVerification("v5.1 controls and conversions verified");
             await AddPdfPathsAsync(new[] { pdf }); SetMode(ConversionMode.PdfTools);

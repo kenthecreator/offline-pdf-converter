@@ -13,7 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ARTIFACTS = ROOT / 'artifacts/paddle-edition'
 DIST = ROOT / 'dist/paddle-edition'
-TITLE = 'Offline PDF Converter (v5.6)'
+TITLE = 'Offline PDF Converter (v6.0)'
 
 def write_icns(icons, destination):
     # Store each PNG in its standard ICNS element so packaging also works without iconutil.
@@ -35,9 +35,9 @@ def main():
     parser.add_argument('--prototype', action='store_true', help='Build v5.1 Prototype packages separately from the release')
     args = parser.parse_args()
     title = 'Offline PDF Converter (v5.1 Prototype)' if args.prototype else TITLE
-    version = '5.1.0' if args.prototype else '5.6.0'
+    version = '5.1.0' if args.prototype else '6.0.0'
     bundle_version = '5.1.6' if args.prototype else version
-    bundle_id = 'com.offlinepdfconverter.paddle.prototype' if args.prototype else 'com.offlinepdfconverter.paddle'
+    bundle_id = 'com.offlinepdfconverter.paddle.prototype' if args.prototype else 'com.offlinepdfconverter.macos.v6'
     artifacts = ARTIFACTS / 'prototype' if args.prototype else ARTIFACTS
     dist = ROOT.parent / 'test-app-v5.1-prototype-6' if args.prototype else DIST
     subprocess.run([os.sys.executable, str(ROOT/'scripts/prepare-ocr-font.py')], check=True)
@@ -68,6 +68,10 @@ def main():
             binaries.mkdir(parents=True, exist_ok=True); resources.mkdir(parents=True, exist_ok=True)
             for file in publish.iterdir():
                 if file.is_file(): shutil.copy2(file, binaries/file.name)
+            if not args.prototype:
+                sources = sorted((ROOT / 'src/MacEditor').glob('*.swift'))
+                subprocess.run(['swiftc', '-D', 'UNIFIED', '-O', '-emit-library', '-target', 'arm64-apple-macos13.0',
+                                *map(str, sources), '-o', str(binaries/'libOPCEditor.dylib')], check=True)
             icons = artifacts/'AppIcon.iconset'; icons.mkdir(exist_ok=True)
             for pixels in [16, 32, 128, 256, 512]:
                 for scale in [1, 2]:
@@ -79,7 +83,11 @@ def main():
                 plistlib.dump({'CFBundleName':title,'CFBundleDisplayName':title,'CFBundleIdentifier':bundle_id,
                                'CFBundleExecutable':'OfflinePDFConverter.PaddleEdition','CFBundlePackageType':'APPL',
                                'CFBundleShortVersionString':version,'CFBundleVersion':bundle_version,'CFBundleIconFile':'AppIcon',
-                               'NSHighResolutionCapable':True,'LSMinimumSystemVersion':'11.0'},stream)
+                               'NSHighResolutionCapable':True,'LSMinimumSystemVersion':'13.0',
+                               'CFBundleDocumentTypes':[{'CFBundleTypeName':'PDF document','CFBundleTypeRole':'Editor',
+                               'LSHandlerRank':'Alternate','LSItemContentTypes':['com.adobe.pdf']}]},stream)
+            for lib in binaries.glob('*.dylib'):
+                subprocess.run(['codesign','--force','--sign','-',str(lib)],check=True)
             subprocess.run(['codesign','--force','--deep','--sign','-',str(app)],check=True)
             subprocess.run(['codesign','--verify','--deep','--strict',str(app)],check=True)
         else:
@@ -87,7 +95,7 @@ def main():
             if len(files) != 1 or files[0].suffix != '.exe': raise ValueError('Expected one Windows executable')
             shutil.copy2(files[0], package/(title+'.exe'))
         documents = [ROOT/'README.md', ROOT/'LICENSE', ROOT/'THIRD_PARTY_LICENSES.md'] + [ROOT/'docs'/name for name in
-                     ['MANUAL.md', 'IMPROVEMENTS.md', 'PADDLE_EDITION.md', 'SEARCHABLE_PDF.md', 'RELEASE_DETAILS_v5.6.0.md']]
+                     ['MANUAL.md', 'IMPROVEMENTS.md', 'PADDLE_EDITION.md', 'SEARCHABLE_PDF.md', 'RELEASE_DETAILS_v6.0.0.md']]
         if args.prototype:
             documents = [ROOT/'THIRD_PARTY_LICENSES.md']
         for source in documents:

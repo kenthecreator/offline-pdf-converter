@@ -87,7 +87,7 @@ internal static class PdfPageEditingService
             if (rotations[i] != 0)
                 document.Pages[i].Rotate = NormalizeRotation(document.Pages[i].Rotate + rotations[i]);
         }
-        return AtomicFile.Write(destination, path => document.Save(path), token);
+        return OutputProperties.Save(destination, document, token);
     }
 
     public static string SaveLayout(string source, string? password, int pageCount, string destination,
@@ -141,7 +141,7 @@ internal static class PdfPageEditingService
                 graphics.Restore(state);
             }
         }
-        return AtomicFile.Write(destination, path => output.Save(path), token);
+        return OutputProperties.Save(destination, output, token);
     }
 
     private static PageGeometry GetGeometry(PdfPage page)

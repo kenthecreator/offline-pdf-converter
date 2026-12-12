@@ -217,6 +217,48 @@ public partial class MainWindow : Window
     private bool _themeTransitionActive;
     private bool _reduceMotion;
 
+    private void OnOpenPreviewClick(object? sender, RoutedEventArgs e) => ShowEditor(null);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate void HomeCallback();
+    private HomeCallback? _returnHome;
+    private bool _editorStarted;
+
+    [DllImport("libOPCEditor.dylib", EntryPoint = "opc_show")]
+    private static extern void OpenEditor([MarshalAs(UnmanagedType.LPUTF8Str)] string? path, HomeCallback home);
+
+    [DllImport("libOPCEditor.dylib", EntryPoint = "opc_can_close")]
+    private static extern int CanCloseEditor();
+
+    internal void ShowEditor(string? path)
+    {
+        if (_windowClosed) return;
+        if (!OperatingSystem.IsMacOS())
+        {
+            _ = OpenDesktopEditorAsync(path);
+            return;
+        }
+        _returnHome ??= () => Dispatcher.UIThread.Post(() =>
+        {
+            if (_windowClosed) return;
+            Show();
+            WindowState = WindowState.Normal;
+            Activate();
+        });
+        try
+        {
+            _editorStarted = true;
+            Hide();
+            OpenEditor(path, _returnHome);
+        }
+        catch (Exception ex)
+        {
+            _editorStarted = false;
+            Show();
+            _ = ShowMessageAsync("編集画面を開けませんでした", ex.Message);
+        }
+    }
+
     public MainWindow()
         : this(Application.Current?.ActualThemeVariant == ThemeVariant.Dark)
     {
@@ -225,6 +267,7 @@ public partial class MainWindow : Window
     public MainWindow(bool isInitialDarkTheme)
     {
         InitializeComponent();
+        Required<Button>("OpenPreviewButton").IsVisible = true;
         ConfigureStartupLayout();
         if (OperatingSystem.IsWindows())
             Required<TextBlock>("PdfToolsModeLabel").RenderTransform = null;
@@ -261,8 +304,15 @@ public partial class MainWindow : Window
         UpdatePdfToolOperationUi();
         SetMode(ConversionMode.PdfTools);
 
+        _lastWork = CaptureWork();
+        AddHandler(KeyDownEvent, OnWorkKey, RoutingStrategies.Tunnel);
         Closing += (_, e) =>
         {
+            if (_editorStarted && CanCloseEditor() == 0)
+            {
+                e.Cancel = true;
+                return;
+            }
             if (_conversionCts == null) return;
             e.Cancel = true;
             _closeWhenIdle = true;
@@ -1710,7 +1760,16 @@ public partial class MainWindow : Window
             pdfPaths);
         _pdfToolOutputPdfTextBox.Text = outputPdfPath;
 
-        var edits = _pdfTextEdits
+        var request = MakeEditRequest(pdfPaths, outputPdfPath, GetPdfPasswords(), _pdfTextEdits, _pdfShapeEdits);
+        await RunConversionAsync(
+            (progress, token) => _pdfDocumentService.SimpleEditAsync(request, progress, token),
+            "文字・テキストや図形を追加したPDFを作成しました。");
+    }
+
+    private static PdfSimpleEditRequest MakeEditRequest(IReadOnlyList<string> pdfPaths, string outputPdfPath,
+        IReadOnlyDictionary<string,string> passwords, List<PdfTextEditDraft> textDrafts, List<PdfShapeEditDraft> shapeDrafts)
+    {
+        var edits = textDrafts
             .Select(edit => new PdfTextEditItem(
                 edit.PageNumber,
                 edit.X,
@@ -1727,7 +1786,7 @@ public partial class MainWindow : Window
                 edit.IsBold,
                 edit.IsUnderline))
             .ToList();
-        var shapes = _pdfShapeEdits
+        var shapes = shapeDrafts
             .Select(shape => new PdfShapeEditItem(
                 shape.PageNumber,
                 shape.X,
@@ -1742,16 +1801,13 @@ public partial class MainWindow : Window
                 shape.RotationDegrees))
             .ToList();
 
-        var request = new PdfSimpleEditRequest(
+        return new PdfSimpleEditRequest(
             pdfPaths,
             edits,
             shapes,
             outputPdfPath,
-            GetPdfPasswords());
+            passwords);
 
-        await RunConversionAsync(
-            (progress, token) => _pdfDocumentService.SimpleEditAsync(request, progress, token),
-            "文字・テキストや図形を追加したPDFを作成しました。");
     }
 
     private async Task RunConversionAsync(
@@ -1763,6 +1819,7 @@ public partial class MainWindow : Window
             return;
         }
 
+        OutputProperties.Current.Value = _properties.GetValueOrDefault(_mode);
         _conversionCts = new CancellationTokenSource();
         var progress = new Progress<ConversionProgress>(UpdateProgress);
         SetBusy(true);
@@ -2305,8 +2362,15 @@ public partial class MainWindow : Window
                 return;
             }
 
+            var selectedPages = new SortedSet<int>();
+            if (isPageSelectionMode && previews.Count > 0)
+            {
+                try { selectedPages = PageRangeParser.Parse(_pdfPageSelectionTextBox.Text ?? "", previews.Max(p => p.PageNumber)); }
+                catch (ArgumentException) { /* Keep partially entered ranges for validation on start. */ }
+            }
             foreach (var preview in previews)
             {
+                preview.IsPageSelected = selectedPages.Contains(preview.PageNumber);
                 _pdfPagePreviews.Add(preview);
             }
         }

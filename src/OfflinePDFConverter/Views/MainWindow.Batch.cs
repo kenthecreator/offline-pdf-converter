@@ -13,6 +13,7 @@ public partial class MainWindow
         Action? cleanup = null)
     {
         if (_conversionCts != null) return;
+        OutputProperties.Current.Value = _properties.GetValueOrDefault(_mode);
         var pending = files;
         while (pending.Count > 0)
         {
@@ -68,6 +69,8 @@ public partial class MainWindow
         _ocrModeButton.IsEnabled = !busy;
         Required<Grid>("OcrInputPanel").IsEnabled = !busy;
         Required<StackPanel>("OcrSettingsPanel").IsEnabled = !busy;
+        Required<Button>("SaveWork").IsEnabled = !busy;
+        Required<Button>("OpenWork").IsEnabled = !busy;
         _startPdfButton.IsEnabled = !busy;
         _startImageButton.IsEnabled = !busy;
         _startPdfToolButton.IsEnabled = !busy;

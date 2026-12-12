@@ -30,16 +30,18 @@ namespace OfflinePDFConverter.Views;
 
 public partial class MainWindow
 {
-    private async Task OpenSimpleEditWindowAsync(PdfPagePreviewItem pageItem)
+    private async Task OpenSimpleEditWindowAsync(PdfPagePreviewItem pageItem, Window? owner = null, List<PdfTextEditDraft>? texts = null, List<PdfShapeEditDraft>? shapes = null)
     {
+        texts ??= _pdfTextEdits;
+        shapes ??= _pdfShapeEdits;
         const double baseCanvasWidth = 720;
         double previewZoom = 1.0;
         var canvasWidth = baseCanvasWidth;
         var canvasHeight = Math.Max(420, canvasWidth * pageItem.PageHeightPoints / pageItem.PageWidthPoints);
         var pageEdits = new ObservableCollection<PdfTextEditDraft>(
-            _pdfTextEdits.Where(edit => edit.PageNumber == pageItem.PageNumber));
+            texts.Where(edit => edit.PageNumber == pageItem.PageNumber));
         var pageShapes = new ObservableCollection<PdfShapeEditDraft>(
-            _pdfShapeEdits.Where(shape => shape.PageNumber == pageItem.PageNumber));
+            shapes.Where(shape => shape.PageNumber == pageItem.PageNumber));
         PdfTextEditDraft? selectedEdit = null;
         PdfTextEditDraft? activeEdit = null;
         PdfShapeEditDraft? selectedShape = null;
@@ -526,7 +528,7 @@ public partial class MainWindow
 
             PushUndo();
             pageEdits.Remove(target);
-            _pdfTextEdits.Remove(target);
+            texts.Remove(target);
             selectedEdit = null;
             inlineEditingEdit = null;
             textBox.Text = string.Empty;
@@ -543,7 +545,7 @@ public partial class MainWindow
 
             PushUndo();
             pageShapes.Remove(target);
-            _pdfShapeEdits.Remove(target);
+            shapes.Remove(target);
             selectedShape = null;
             RefreshOverlays();
         }
@@ -2483,13 +2485,13 @@ public partial class MainWindow
         Grid.SetColumn(backgroundColorBox, 1);
         doneButton.Click += (_, _) => dialog.Close();
         RefreshOverlays();
-        await dialog.ShowDialog(this);
+        await dialog.ShowDialog(owner ?? this);
 
-        _pdfTextEdits.RemoveAll(edit => edit.PageNumber == pageItem.PageNumber);
-        _pdfTextEdits.AddRange(pageEdits);
-        _pdfShapeEdits.RemoveAll(shape => shape.PageNumber == pageItem.PageNumber);
-        _pdfShapeEdits.AddRange(pageShapes);
-        SetStatus($"{pageItem.PageLabel}の編集を一時保存しました。全ページの編集後、開始で書き出します。");
+        texts.RemoveAll(edit => edit.PageNumber == pageItem.PageNumber);
+        texts.AddRange(pageEdits);
+        shapes.RemoveAll(shape => shape.PageNumber == pageItem.PageNumber);
+        shapes.AddRange(pageShapes);
+        if (owner == null) SetStatus($"{pageItem.PageLabel}の編集を一時保存しました。全ページの編集後、開始で書き出します。");
     }
 
 }

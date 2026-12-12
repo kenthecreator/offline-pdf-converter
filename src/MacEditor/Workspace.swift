@@ -1,0 +1,135 @@
+import AppKit
+import PDFKit
+import Vision
+
+final class ToolbarFade: NSVisualEffectView {
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+    override func layout() {
+        super.layout()
+        let mask = CAGradientLayer()
+        mask.frame = bounds
+        mask.colors = [NSColor.black.cgColor, NSColor.clear.cgColor]
+        mask.startPoint = CGPoint(x: 0.5, y: isFlipped ? 0 : 1)
+        mask.endPoint = CGPoint(x: 0.5, y: isFlipped ? 1 : 0)
+        layer?.mask = mask
+    }
+}
+
+extension Editor {
+    func installWorkspace(_ root: NSView, icon: NSView, header: NSView) {
+        let name = NSTextField(labelWithString: "Offline PDF Converter")
+        name.font = .boldSystemFont(ofSize: 18)
+        let version = NSTextField(labelWithString: "v6.0")
+        version.font = .systemFont(ofSize: 12)
+        version.textColor = .secondaryLabelColor
+        modes.target = self
+        modes.action = #selector(changeMode)
+        modes.selectedSegment = 0
+        modes.controlSize = .large
+        for i in 0..<3 { modes.setWidth(92, forSegment: i) }
+        let home = button("standard", "通常版", #selector(openStandard), icon: "house")
+        home.imagePosition = .imageLeading
+        home.toolTip = "通常版を開く"
+        home.setAccessibilityLabel("通常版を開く")
+        let bar = row([icon, name, version, NSView(), modes,
+            home,
+            button("theme", "ライト／ダーク", #selector(theme), icon: "circle.lefthalf.filled")], spacing: 10)
+        root.addSubview(bar)
+        bar.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            bar.topAnchor.constraint(equalTo: root.topAnchor),
+            bar.heightAnchor.constraint(equalToConstant: 52),
+            bar.leadingAnchor.constraint(equalTo: header.leadingAnchor),
+            bar.trailingAnchor.constraint(equalTo: header.trailingAnchor),
+            header.topAnchor.constraint(equalTo: bar.bottomAnchor)
+        ])
+    }
+
+    @objc func changeMode() {
+        tools.selectedSegment = 0
+        update()
+    }
+
+    func updateWorkspace(_ active: Bool) {
+        let mode = modes.selectedSegment
+        for (i, child) in toolbar.arrangedSubviews.enumerated() {
+            child.isHidden = i < 3 ? mode != 0 : mode != i - 2
+        }
+        let allowed = active && document?.allowsCopying == true
+        buttons["image"]?.isEnabled = allowed
+        buttons["recognize"]?.isEnabled = allowed && !recognizing
+        for key in ["up", "down", "delete", "metadata", "undo", "redo", "save"] {
+            buttons[key]?.isHidden = mode != 0
+        }
+    }
+
+    func renderedPage() -> CGImage? {
+        guard document?.allowsCopying == true, let page = pdf.currentPage else { return nil }
+        let size = page.bounds(for: .cropBox).size
+        let scale = min(2, 3600 / max(1, size.width, size.height))
+        let image = page.thumbnail(of: NSSize(width: size.width * scale, height: size.height * scale), for: .cropBox)
+        return image.cgImage(forProposedRect: nil, context: nil, hints: nil)
+    }
+
+    @objc func exportImage() {
+        guard let image = renderedPage() else { error("ページを画像にできませんでした。"); return }
+        let png = format.indexOfSelectedItem == 0
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [png ? .png : .jpeg]
+        panel.directoryURL = FileManager.default.urls(for: .desktopDirectory, in: .userDomainMask).first
+        panel.nameFieldStringValue = (source?.deletingPathExtension().lastPathComponent ?? "PDF") + "-\(index + 1)." + (png ? "png" : "jpg")
+        panel.beginSheetModal(for: window) { [weak self] result in
+            guard result == .OK, let url = panel.url else { return }
+            do {
+                guard let data = NSBitmapImageRep(cgImage: image).representation(using: png ? .png : .jpeg, properties: [:]) else { throw CocoaError(.fileWriteUnknown) }
+                try data.write(to: url, options: .atomic)
+            } catch { self?.error(error.localizedDescription) }
+        }
+    }
+
+    @objc func recognizePage() {
+        guard !recognizing, let image = renderedPage() else { return }
+        let label = "\(filename.stringValue) · \(index + 1)ページ"
+        let languages = [["ja-JP","en-US"], ["ja-JP"], ["en-US"]][language.indexOfSelectedItem]
+        recognizing = true
+        buttons["recognize"]?.title = "認識中…"
+        update()
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let result = Result {
+                let request = VNRecognizeTextRequest()
+                request.recognitionLevel = .accurate
+                request.recognitionLanguages = languages
+                try VNImageRequestHandler(cgImage: image).perform([request])
+                return (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }.joined(separator: "\n")
+            }
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                self.recognizing = false
+                self.buttons["recognize"]?.title = "このページを文字認識"
+                self.update()
+                guard self.window.isVisible else { return }
+                switch result {
+                case .failure(let failure): self.error(failure.localizedDescription)
+                case .success(let text):
+                    let alert = NSAlert()
+                    alert.messageText = "認識結果"
+                    alert.informativeText = label
+                    let scroll = NSTextView.scrollableTextView()
+                    scroll.frame.size = NSSize(width: 430, height: 250)
+                    let view = scroll.documentView as? NSTextView
+                    view?.isEditable = false
+                    view?.string = text.isEmpty ? "文字が見つかりませんでした。" : text
+                    alert.accessoryView = scroll
+                    alert.addButton(withTitle: "閉じる")
+                    if !text.isEmpty { alert.addButton(withTitle: "コピー") }
+                    alert.beginSheetModal(for: self.window) { response in
+                        if response == .alertSecondButtonReturn {
+                            NSPasteboard.general.clearContents()
+                            NSPasteboard.general.setString(text, forType: .string)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
