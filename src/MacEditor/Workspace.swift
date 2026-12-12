@@ -53,8 +53,14 @@ extension Editor {
 
     func updateWorkspace(_ active: Bool) {
         let mode = modes.selectedSegment
-        for (i, child) in toolbar.arrangedSubviews.enumerated() {
-            child.isHidden = i < 3 ? mode != 0 : mode != i - 2
+        // Keep inactive glass layers out of the PDF overlay.
+        for (i, child) in toolbarGroups.enumerated() {
+            let visible = i < 3 ? mode == 0 : mode == i - 2
+            if visible && child.superview == nil { toolbar.addArrangedSubview(child) }
+            if !visible && child.superview != nil {
+                toolbar.removeArrangedSubview(child)
+                child.removeFromSuperview()
+            }
         }
         let allowed = active && document?.allowsCopying == true
         buttons["image"]?.isEnabled = allowed

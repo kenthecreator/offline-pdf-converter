@@ -57,6 +57,7 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableVi
     let language = NSPopUpButton()
     var recognizing = false
     let toolbar = NSStackView()
+    var toolbarGroups: [NSView] = []
     let footer = NSStackView()
     let orderNotice = NSTextField(labelWithString: "ページ順を変更しました（未保存）")
     private var savedPages: [PDFPage] = []
@@ -270,12 +271,11 @@ final class Editor: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableVi
         toolbar.orientation = .horizontal
         toolbar.alignment = .centerY
         toolbar.spacing = 8
-        [glass(row([tools])), glass(rotate), glass(row([button("export", "ページを書き出し…", #selector(extract))]))]
-            .forEach(toolbar.addArrangedSubview)
+        toolbarGroups = [glass(row([tools])), glass(rotate), glass(row([button("export", "ページを書き出し…", #selector(extract))]))]
         format.addItems(withTitles: ["PNG", "JPEG"])
         language.addItems(withTitles: ["日本語・英語", "日本語", "英語"])
-        toolbar.addArrangedSubview(glass(row([format, button("image", "このページを画像に保存…", #selector(exportImage))])))
-        toolbar.addArrangedSubview(glass(row([language, button("recognize", "このページを文字認識", #selector(recognizePage))])))
+        toolbarGroups.append(glass(row([format, button("image", "このページを画像に保存…", #selector(exportImage))])))
+        toolbarGroups.append(glass(row([language, button("recognize", "このページを文字認識", #selector(recognizePage))])))
         footer.orientation = .horizontal
         counter.font = .monospacedDigitSystemFont(ofSize: 12, weight: .medium)
         footer.addArrangedSubview(glass(row([

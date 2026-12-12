@@ -99,7 +99,7 @@ public partial class MainWindow
             var list = new ListBox { ItemsSource = order, Width = 155, SelectionMode = SelectionMode.Multiple,
                 Background = Brushes.Transparent, BorderThickness = new Thickness(0),
                 ItemTemplate = new FuncDataTemplate<PdfPagePreviewItem>((item, _) =>
-                    new StackPanel { Children = {
+                    item is null ? null : new StackPanel { Children = {
                         new Image { Source = item.Thumbnail, Height = 108, Width = 112, Stretch = Stretch.Uniform },
                         new TextBlock { Text = $"元の {item.PageNumber} ページ", HorizontalAlignment = HorizontalAlignment.Center }
                     } }) };
@@ -151,7 +151,7 @@ public partial class MainWindow
                 {
                     if (busy) return;
                     try { await action(); }
-                    catch (Exception ex) { notice.Text = FriendlyErrorFormatter.ToUserMessage(ex); }
+                    catch (Exception ex) { Program.TraceGuiVerification(ex.ToString()); notice.Text = FriendlyErrorFormatter.ToUserMessage(ex); }
                     finally { bar.IsEnabled = list.IsEnabled = true; busy = false; }
                 };
                 bar.Children.Add(button);
@@ -162,9 +162,9 @@ public partial class MainWindow
                 var rows = Selected();
                 if (rows.Length == 0 || rows[0] + delta < 0 || rows[^1] + delta >= order.Count) return;
                 Checkpoint();
+                list.Selection.Clear();
                 foreach (var i in delta < 0 ? rows : rows.Reverse())
                     order.Move(i, i + delta);
-                list.Selection.Clear();
                 foreach (var i in rows) list.Selection.Select(i + delta);
                 notice.Text = "ページ順を変更しました（未保存）";
             }
@@ -175,6 +175,7 @@ public partial class MainWindow
                 var rows = Selected();
                 if (rows.Length == 0 || rows.Length == order.Count) return;
                 Checkpoint();
+                list.Selection.Clear();
                 foreach (var i in rows.Reverse()) order.RemoveAt(i);
                 list.SelectedIndex = Math.Min(rows[0], order.Count - 1);
             });
